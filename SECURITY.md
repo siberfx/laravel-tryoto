@@ -2,11 +2,12 @@
 
 ## Supported versions
 
-Only the latest major version receives security fixes. Please upgrade to 3.x before reporting.
+Only the latest major version receives security fixes. Please upgrade to 4.x before reporting.
 
 | Version | PHP      | Laravel    | Supported |
 | ------- | -------- | ---------- | --------- |
-| 3.x     | 8.4, 8.5 | 12.x, 13.x | Yes       |
+| 4.x     | 8.4, 8.5 | 12.x, 13.x | Yes       |
+| 3.x     | 8.4, 8.5 | 12.x, 13.x | No        |
 | 2.x     | 8.4, 8.5 | 12.x, 13.x | No        |
 | 1.x     | 8.2, 8.3 | 10.x, 11.x | No        |
 
@@ -21,7 +22,7 @@ Email **info@siberfx.com** with:
 - steps or a proof of concept to reproduce it.
 
 You will get a reply within a few working days. Once the issue is confirmed, a fix will be
-released in a new 3.x version as soon as possible, and you will be credited in the changelog
+released in a new 4.x version as soon as possible, and you will be credited in the changelog
 unless you prefer otherwise.
 
 ## Hardening tips

@@ -54,18 +54,23 @@ and webhooks.
 ## Features
 
 - **Around 70 endpoint wrappers** covering the main sections of the [official OTO API documentation](https://apis.tryoto.com/).
-- **Token handling:** the refresh token is exchanged for an access token on first use, the access token is cached, and a `401` triggers one refresh and retry.
+- **Token handling:** the refresh token is exchanged for an access token on first use, under a cache lock so concurrent workers share one token. The access token is cached encrypted, and a `401` triggers one refresh and retry.
+- **Resilience:** retries with exponential backoff for connection errors, `5xx` and `429` (honouring `Retry-After`), never duplicating non-idempotent calls, plus a shared circuit breaker and per-endpoint timeouts.
+- **Safe by default:** arguments are validated before anything is sent, the configuration is checked on first use, the `set-webhook` route requires an authorized user, and duplicate webhook deliveries are ignored.
+- **Observability:** optional request logging with masked payloads and `X-Correlation-ID` propagation, warnings for incidents, and `php artisan tryoto:check` for deployments and monitoring.
+- **Errors your way:** OTO error bodies are returned as arrays, or thrown as `TryotoApiException` with `throw_on_error`. Read-only response objects (`OrderStatus`, `DeliveryFee`, `WebhookPayload`) are available through `callDto()`.
 - **Sandbox switch:** one env flag moves every call to OTO's staging API, with its own token cache.
 - **Webhooks:** register, list, update and delete them from code. The bundled callback route checks the authorization key and signature, then fires a Laravel event.
 - **Notifications:** forward webhook events to Slack, Telegram and/or email, filtered by type or status and optionally queued. Off by default, and needs no extra packages.
 - **Escape hatch:** `call()` / `request()` reach any endpoint with the same authentication.
-- **Tested:** a Pest suite checks each wrapper's HTTP method, path, query and body against the docs. CI runs PHP 8.4/8.5 against Laravel 12/13.
+- **Tested and typed:** a Pest suite checks each wrapper's HTTP method, path, query and body against the docs and the bundled `openapi.json`. CI runs PHP 8.4/8.5 against Laravel 12/13, plus Pint and PHPStan (level 5).
 
 ## Requirements
 
 | Package | PHP       | Laravel    | Supported |
 | ------- | --------- | ---------- | --------- |
-| 3.x     | 8.4, 8.5  | 12.x, 13.x | Yes       |
+| 4.x     | 8.4, 8.5  | 12.x, 13.x | Yes       |
+| 3.x     | 8.4, 8.5  | 12.x, 13.x | No        |
 | 2.x     | 8.4, 8.5  | 12.x, 13.x | No        |
 | 1.x     | 8.2, 8.3  | 10.x, 11.x | No        |
 
