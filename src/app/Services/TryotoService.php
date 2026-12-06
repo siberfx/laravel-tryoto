@@ -3,11 +3,15 @@
 namespace Siberfx\LaravelTryoto\app\Services;
 
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
+use Psr\Log\LoggerInterface;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesAccount;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesLocations;
@@ -19,6 +23,7 @@ use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesShipments;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesStock;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesWebhooks;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ValidatesArguments;
+use Siberfx\LaravelTryoto\app\Support\CircuitBreaker;
 
 /**
  * Client for the OTO REST API v2 (https://apis.tryoto.com).
@@ -152,15 +157,24 @@ class TryotoService
     /**
      * Send an authenticated request to any OTO endpoint.
      *
-     * A 401 response refreshes the access token once and retries, so an expired cached token
-     * never surfaces to the caller.
+     * - A 401 response refreshes the access token once and retries, so an expired cached token
+     *   never surfaces to the caller.
+     * - Connection errors and 5xx responses are retried with exponential backoff and jitter
+     *   (tryoto.retry). Non-idempotent POSTs are only retried when OTO can't have processed them
+     *   (the connection was never established) unless the path is listed in retry.safe_post_paths.
+     * - Repeated failures open the circuit breaker (tryoto.circuit_breaker): further calls throw
+     *   a TryotoException straight away until the cooldown has passed.
      *
      * @param  string  $path  path relative to the base URL, e.g. "/rest/v2/orders"
-     * @param  array  $data  JSON body
-     * @param  array  $query  query string parameters
+     * @param  array<string, mixed>  $data  JSON body
+     * @param  array<string, mixed>  $query  query string parameters
+     *
+     * @throws TryotoException when OTO is unreachable or the circuit breaker is open
      */
     public function request(string $method, string $path, array $data = [], array $query = []): Response
     {
+        $method = strtoupper($method);
+        $path = '/' . ltrim($path, '/');
         $options = [];
 
         $query = self::withoutEmpty($query);
@@ -172,16 +186,50 @@ class TryotoService
             $options['json'] = $data;
         }
 
-        $url = $this->url . '/' . ltrim($path, '/');
+        $breaker = $this->circuitBreaker();
+        $breaker->ensureClosed();
 
-        $response = $this->http()->send(strtoupper($method), $url, $options);
+        $maxAttempts = max(1, (int) config('laravel-tryoto.tryoto.retry.attempts', 3));
+        $retrySafe = $this->isRetrySafe($method, $path);
+        $refreshed = false;
+        $attempt = 1;
 
-        if ($response->status() === 401) {
-            $this->authorize(fresh: true);
-            $response = $this->http()->send(strtoupper($method), $url, $options);
+        while (true) {
+            try {
+                $response = $this->http()->send($method, $this->url . $path, $options);
+            } catch (ConnectionException $exception) {
+                if ($attempt < $maxAttempts && ($retrySafe || self::neverConnected($exception))) {
+                    $this->pause($this->backoffDelay($attempt++));
+
+                    continue;
+                }
+
+                $this->recordFailure($breaker, $method, $path);
+
+                throw TryotoException::connectionFailed($exception, $method, $path);
+            }
+
+            if ($response->status() === 401 && !$refreshed) {
+                $refreshed = true;
+                $this->authorize(fresh: true);
+
+                continue;
+            }
+
+            if ($response->serverError() && $retrySafe && $attempt < $maxAttempts) {
+                $this->pause($this->backoffDelay($attempt++));
+
+                continue;
+            }
+
+            if ($response->serverError()) {
+                $this->recordFailure($breaker, $method, $path);
+            } else {
+                $breaker->recordSuccess();
+            }
+
+            return $response;
         }
-
-        return $response;
     }
 
 
@@ -212,6 +260,87 @@ class TryotoService
         return Http::acceptJson()
             ->timeout($this->timeout)
             ->withHeaders(['Authorization' => $this->authorize()]);
+    }
+
+
+    public function circuitBreaker(): CircuitBreaker
+    {
+        $config = (array) config('laravel-tryoto.tryoto.circuit_breaker', []);
+
+        return new CircuitBreaker(
+            $this->cacheName,
+            (int) ($config['threshold'] ?? 5),
+            (int) ($config['cooldown'] ?? 30),
+            (bool) ($config['enabled'] ?? true),
+        );
+    }
+
+
+    /**
+     * GET, PUT, DELETE, ... are idempotent. POSTs are only when the path is a known read-only
+     * endpoint (retry.safe_post_paths), because retrying e.g. createOrder could duplicate it.
+     */
+    protected function isRetrySafe(string $method, string $path): bool
+    {
+        if ($method !== 'POST' && $method !== 'PATCH') {
+            return true;
+        }
+
+        $safePaths = (array) config('laravel-tryoto.tryoto.retry.safe_post_paths', []);
+
+        return in_array($path, $safePaths, true);
+    }
+
+
+    /**
+     * cURL couldn't resolve the host or open the connection, so the request never reached OTO
+     * and it is safe to retry whatever the method.
+     */
+    protected static function neverConnected(ConnectionException $exception): bool
+    {
+        return (bool) preg_match('/cURL error (6|7):/', $exception->getMessage());
+    }
+
+
+    /**
+     * Exponential backoff with full jitter, in milliseconds: a random delay between half and
+     * all of base_delay * 2^(attempt - 1), capped at max_delay.
+     */
+    protected function backoffDelay(int $attempt): int
+    {
+        $base = max(0, (int) config('laravel-tryoto.tryoto.retry.base_delay', 200));
+        $max = max(0, (int) config('laravel-tryoto.tryoto.retry.max_delay', 5000));
+
+        $delay = (int) min($max, $base * (2 ** ($attempt - 1)));
+
+        return $delay > 1 ? random_int(intdiv($delay, 2), $delay) : $delay;
+    }
+
+
+    protected function pause(int $milliseconds): void
+    {
+        if ($milliseconds > 0) {
+            Sleep::for($milliseconds)->milliseconds();
+        }
+    }
+
+
+    protected function recordFailure(CircuitBreaker $breaker, string $method, string $path): void
+    {
+        if ($breaker->recordFailure()) {
+            $this->logger()->warning('[tryoto] circuit breaker opened: OTO calls are paused', [
+                'method' => $method,
+                'path' => $path,
+                'failures' => $breaker->failures(),
+                'cooldown_seconds' => $breaker->cooldown(),
+            ]);
+        }
+    }
+
+
+    protected function logger(): LoggerInterface
+    {
+        return Log::channel(config('laravel-tryoto.tryoto.logging.channel'));
     }
 
 

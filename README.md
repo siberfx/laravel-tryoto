@@ -22,6 +22,7 @@ and webhooks.
 - [Configuration](#configuration)
 - [Quick start](#quick-start)
 - [Authentication](#authentication)
+- [Retries and circuit breaker](#retries-and-circuit-breaker)
 - [Usage](#usage)
   - [Orders](#orders)
   - [Shipping prices and shipments](#shipping-prices-and-shipments)
@@ -105,6 +106,13 @@ All options in `config/laravel-tryoto.php`:
 | `tryoto.cache_time`                | —                                  | `58`                             | Minutes to cache the access token (OTO tokens are valid for 60).            |
 | `tryoto.cache_encrypt`            | `TRYOTO_CACHE_ENCRYPT`             | `true`                           | Encrypt the cached access token with `APP_KEY`.                             |
 | `tryoto.timeout`                   | `TRYOTO_TIMEOUT`                   | `30`                             | HTTP timeout in seconds.                                                    |
+| `tryoto.retry.attempts`             | `TRYOTO_RETRY_ATTEMPTS`            | `3`                              | Total tries per request for connection errors and 5xx. `1` disables retries. |
+| `tryoto.retry.base_delay`           | —                                  | `200`                            | First backoff delay in ms, doubled on every attempt (with jitter).          |
+| `tryoto.retry.max_delay`            | —                                  | `5000`                           | Upper bound in ms for a single wait.                                        |
+| `tryoto.retry.safe_post_paths`      | —                                  | read-only endpoints              | POST paths that may be retried after a 5xx or a timeout.                    |
+| `tryoto.circuit_breaker.enabled`    | `TRYOTO_CIRCUIT_BREAKER`           | `true`                           | Fail fast after repeated failures.                                          |
+| `tryoto.circuit_breaker.threshold`  | —                                  | `5`                              | Consecutive failed calls that open the circuit.                             |
+| `tryoto.circuit_breaker.cooldown`   | —                                  | `30`                             | Seconds the circuit stays open.                                             |
 | `tryoto.routes.set_webhook.enabled`    | `TRYOTO_SET_WEBHOOK_ROUTE`     | `true`                           | Register `GET /tryoto/set-webhook`. `false` removes the route.                |
 | `tryoto.routes.set_webhook.middleware` | —                              | `['web', 'auth', 'can:manage-tryoto-webhooks']` | Middleware protecting the set-webhook route.                   |
 | `tryoto.routes.callback.middleware`    | —                              | `[]`                             | Extra middleware for the webhook callback, e.g. `['throttle:120,1']`.         |
@@ -181,6 +189,26 @@ Every request sends it as `Authorization: Bearer <token>`.
   someone who can read the cache store can't reuse it. An entry that can't be decrypted (a
   plaintext token cached by 3.x, or one encrypted with an old `APP_KEY`) is discarded and a new
   token is fetched.
+
+## Retries and circuit breaker
+
+Every call goes through `request()`, which handles transient failures for you:
+
+- **Retries.** Connection errors and `5xx` responses are retried up to `retry.attempts` times in
+  total, waiting `base_delay * 2^(attempt - 1)` milliseconds with random jitter (capped at
+  `max_delay`). GET, PUT and DELETE requests are always retried. POST requests are only retried
+  when the endpoint is read-only (listed in `retry.safe_post_paths`, e.g. `orderStatus`,
+  `checkDeliveryFee`) or when the connection was never established, so `createOrder()`,
+  `createShipment()` and the like are never sent twice.
+- **Circuit breaker.** When `circuit_breaker.threshold` calls in a row fail (a connection error, or
+  a `5xx` once retries are used up), the circuit opens for `cooldown` seconds. During that time
+  every call throws `TryotoException` ("circuit breaker open") without contacting OTO, and the
+  trip is logged as a warning. The state lives in your cache store, so all workers share it. After
+  the cooldown one call is let through: a success closes the circuit, a failure opens it again.
+- **Unreachable API.** When the last attempt fails to connect, a `TryotoException` is thrown with
+  the original `Illuminate\Http\Client\ConnectionException` as `getPrevious()`.
+
+`4xx` responses are neither retried nor counted as failures.
 
 ## Usage
 

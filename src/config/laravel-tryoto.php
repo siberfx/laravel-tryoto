@@ -8,6 +8,47 @@ return [
         'cache_encrypt' => env('TRYOTO_CACHE_ENCRYPT', true), // encrypt the cached access token with APP_KEY
         'timeout' => env('TRYOTO_TIMEOUT', 30), // HTTP timeout in seconds
         'sandbox' => env('TRYOTO_SANDBOX', false),
+
+        // Connection errors and 5xx responses are retried with exponential backoff and jitter.
+        // POSTs are only retried when the path is listed in safe_post_paths (read-only endpoints)
+        // or when the connection was never established, so createOrder & co. are never duplicated.
+        'retry' => [
+            'attempts' => env('TRYOTO_RETRY_ATTEMPTS', 3), // total tries per request, 1 disables retries
+            'base_delay' => 200, // milliseconds, doubled on every attempt
+            'max_delay' => 5000, // milliseconds, upper bound for any single wait
+            'safe_post_paths' => [
+                '/rest/v2/checkOTODeliveryFee',
+                '/rest/v2/checkDeliveryFee',
+                '/rest/v2/getDeliveryFee',
+                '/rest/v2/orderStatus',
+                '/rest/v2/orderHistory',
+                '/rest/v2/trackShipment',
+                '/rest/v2/printLabel',
+                '/rest/v2/getShippingPriceTransactionsList',
+                '/rest/v2/checkCoverage',
+                '/rest/v2/availableCities',
+                '/rest/v2/availableTimeslots',
+                '/rest/v2/getCities',
+                '/rest/v2/getDeliveryEstimation',
+                '/rest/v2/aiEstimatedDeliveryDates',
+                '/rest/v2/getNationalAddressFromShortCode',
+                '/rest/v2/getReturnLink',
+                '/rest/v2/getReturnDetails',
+                '/rest/v2/productList',
+                '/rest/v2/getPackingOrders',
+                '/rest/v2/availableStoresForPickup',
+                '/rest/v2/availableCitiesForPickup',
+                '/rest/v2/checkOrderAvailability',
+            ],
+        ],
+
+        // After `threshold` consecutive failed calls (connection errors or 5xx once retries are
+        // exhausted), stop calling OTO for `cooldown` seconds and throw a TryotoException instead.
+        'circuit_breaker' => [
+            'enabled' => env('TRYOTO_CIRCUIT_BREAKER', true),
+            'threshold' => 5,
+            'cooldown' => 30, // seconds
+        ],
         'test' => [
             'url' => env('TRYOTO_TEST_URL', 'https://staging-api.tryoto.com'),
             'token' => env('TRYOTO_TEST_REFRESH_TOKEN'),

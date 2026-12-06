@@ -3,6 +3,7 @@
 namespace Siberfx\LaravelTryoto\Tests;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Siberfx\LaravelTryoto\app\Services\TryotoService;
 use Siberfx\LaravelTryoto\TryotoServiceProvider;
@@ -10,6 +11,14 @@ use Siberfx\LaravelTryoto\TryotoServiceProvider;
 abstract class TestCase extends Orchestra
 {
     public const BASE_URL = 'https://api.tryoto.com';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // retries and --watch never really wait in tests
+        Sleep::fake();
+    }
 
     protected function getPackageProviders($app): array
     {
