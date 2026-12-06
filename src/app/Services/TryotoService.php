@@ -228,10 +228,11 @@ class TryotoService
      * @param  string  $path  path relative to the base URL, e.g. "/rest/v2/orders"
      * @param  array<string, mixed>  $data  JSON body
      * @param  array<string, mixed>  $query  query string parameters
+     * @param  int|null  $timeout  seconds, overrides tryoto.timeouts / tryoto.timeout for this call
      *
      * @throws TryotoException when OTO is unreachable or the circuit breaker is open
      */
-    public function request(string $method, string $path, array $data = [], array $query = []): Response
+    public function request(string $method, string $path, array $data = [], array $query = [], ?int $timeout = null): Response
     {
         $method = strtoupper($method);
         $path = '/' . ltrim($path, '/');
@@ -249,6 +250,8 @@ class TryotoService
         $breaker = $this->circuitBreaker();
         $breaker->ensureClosed();
 
+        $timeout = $this->timeoutFor($path, $timeout);
+
         $logger = RequestLogger::fromConfig();
         $correlationId = RequestLogger::correlationId();
 
@@ -263,7 +266,7 @@ class TryotoService
             $token = $this->authorize();
 
             try {
-                $response = $this->http($token, $correlationId)->send($method, $this->url . $path, $options);
+                $response = $this->http($token, $correlationId, $timeout)->send($method, $this->url . $path, $options);
             } catch (ConnectionException $exception) {
                 $logger->attempt($method, $path, $attempt, $correlationId, self::elapsedMs($started), null, $exception, $options);
 
@@ -342,9 +345,9 @@ class TryotoService
      * @throws TryotoApiException
      * @throws TryotoException
      */
-    public function call(string $method, string $path, array $data = [], array $query = []): ?array
+    public function call(string $method, string $path, array $data = [], array $query = [], ?int $timeout = null): ?array
     {
-        $response = $this->request($method, $path, $data, $query);
+        $response = $this->request($method, $path, $data, $query, $timeout);
         $this->ensureSuccessful($response, $method, $path);
 
         $json = $response->json();
@@ -363,9 +366,9 @@ class TryotoService
      * @throws TryotoApiException
      * @throws TryotoException
      */
-    public function callObject(string $method, string $path, array $data = [], array $query = []): object|array|null
+    public function callObject(string $method, string $path, array $data = [], array $query = [], ?int $timeout = null): object|array|null
     {
-        $response = $this->request($method, $path, $data, $query);
+        $response = $this->request($method, $path, $data, $query, $timeout);
         $this->ensureSuccessful($response, $method, $path);
 
         $decoded = json_decode($response->body(), false);
@@ -394,14 +397,39 @@ class TryotoService
     }
 
 
-    protected function http(?string $token = null, ?string $correlationId = null): PendingRequest
+    protected function http(?string $token = null, ?string $correlationId = null, ?int $timeout = null): PendingRequest
     {
         return Http::acceptJson()
-            ->timeout($this->timeout)
+            ->timeout($timeout ?? $this->timeout)
             ->withHeaders(array_filter([
                 'Authorization' => $token ?? $this->authorize(),
                 'X-Correlation-ID' => $correlationId,
             ]));
+    }
+
+
+    /**
+     * HTTP timeout in seconds for a path: the explicit override, else the longest matching
+     * prefix in tryoto.timeouts, else tryoto.timeout.
+     */
+    public function timeoutFor(string $path, ?int $override = null): int
+    {
+        if ($override !== null && $override > 0) {
+            return $override;
+        }
+
+        $path = '/' . ltrim($path, '/');
+        $match = null;
+
+        foreach ((array) config('laravel-tryoto.tryoto.timeouts', []) as $prefix => $seconds) {
+            $prefix = '/' . ltrim((string) $prefix, '/');
+
+            if (str_starts_with($path, $prefix) && (int) $seconds > 0 && ($match === null || strlen($prefix) > strlen($match[0]))) {
+                $match = [$prefix, (int) $seconds];
+            }
+        }
+
+        return $match[1] ?? $this->timeout;
     }
 
 

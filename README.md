@@ -119,6 +119,7 @@ All options in `config/laravel-tryoto.php`:
 | `tryoto.cache_time`                | —                                  | `58`                             | Minutes to cache the access token (OTO tokens are valid for 60).            |
 | `tryoto.cache_encrypt`            | `TRYOTO_CACHE_ENCRYPT`             | `true`                           | Encrypt the cached access token with `APP_KEY`.                             |
 | `tryoto.timeout`                   | `TRYOTO_TIMEOUT`                   | `30`                             | HTTP timeout in seconds.                                                    |
+| `tryoto.timeouts`                  | —                                  | `healthCheck` 10, `print*` 60    | Per endpoint timeouts in seconds, keyed by path prefix (longest match wins). |
 | `tryoto.throw_on_error`            | `TRYOTO_THROW_ON_ERROR`            | `false`                          | Throw `TryotoApiException` instead of returning OTO error bodies.           |
 | `tryoto.retry.attempts`             | `TRYOTO_RETRY_ATTEMPTS`            | `3`                              | Total tries per request for connection errors, 5xx and 429. `1` disables retries. |
 | `tryoto.retry.base_delay`           | —                                  | `200`                            | First backoff delay in ms, doubled on every attempt (with jitter).          |
@@ -297,6 +298,28 @@ Every call goes through `request()`, which handles transient failures for you:
   the original `Illuminate\Http\Client\ConnectionException` as `getPrevious()`.
 
 `4xx` responses are neither retried nor counted as failures.
+
+### Timeouts
+
+`tryoto.timeout` (30 seconds) applies to every request unless a prefix in `tryoto.timeouts`
+matches the path; the longest matching prefix wins:
+
+```php
+'timeouts' => [
+    '/rest/v2/healthCheck' => 10,       // fail fast for monitoring
+    '/rest/v2/print' => 60,             // print/{orderId} and printLabel render documents
+    '/rest/v2/createShipment' => 45,    // carrier booking can be slow
+    '/rest/v2/orders' => 20,            // listOrders()
+],
+```
+
+Recommended values: 5-10 seconds for health checks, 20-30 seconds for reads and order updates,
+45-60 seconds for shipment creation and label printing. For a one-off call, pass `timeout` to
+`request()`, `call()` or `callObject()`:
+
+```php
+$oto->call('POST', '/rest/v2/printLabel', ['orderId' => 'A-1', 'type' => 'awb'], timeout: 120);
+```
 
 ## Logging
 

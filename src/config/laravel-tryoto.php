@@ -7,6 +7,10 @@ return [
         'cache_time' => 58, // time in minutes, OTO access tokens are valid for 1 hour
         'cache_encrypt' => env('TRYOTO_CACHE_ENCRYPT', true), // encrypt the cached access token with APP_KEY
         'timeout' => env('TRYOTO_TIMEOUT', 30), // HTTP timeout in seconds
+        'timeouts' => [ // per endpoint timeouts in seconds, keyed by path prefix (the longest match wins)
+            '/rest/v2/healthCheck' => 10,
+            '/rest/v2/print' => 60, // print/{orderId} and printLabel can render documents
+        ],
         'sandbox' => env('TRYOTO_SANDBOX', false),
 
         // false (default): OTO error bodies are returned as arrays, check ['success'] yourself.
