@@ -22,6 +22,11 @@ class RequestLogger
 {
     public const string MASK = '***';
 
+    /** Masked keys when the published config predates tryoto.logging.mask. */
+    public const array DEFAULT_MASK = [
+        'authorization', 'refresh_token', 'access_token', 'token', 'secretKey', 'secret_key', 'authorizationKey', 'authorization_key', 'signature', 'password', 'code', 'phone', 'mobile', 'email', 'customer', 'address', 'lat', 'lon',
+    ];
+
     /**
      * @param  array{channel?: string|null, level?: string, log_requests?: bool, log_payloads?: bool, log_errors?: bool, mask?: list<string>}  $config
      */
@@ -118,7 +123,7 @@ class RequestLogger
      */
     public function mask(array $values): array
     {
-        $keys = array_map('strtolower', (array) ($this->config['mask'] ?? []));
+        $keys = array_map('strtolower', (array) ($this->config['mask'] ?? self::DEFAULT_MASK));
 
         foreach ($values as $key => $value) {
             if (is_string($key) && in_array(strtolower($key), $keys, true)) {

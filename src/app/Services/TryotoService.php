@@ -49,6 +49,35 @@ class TryotoService
     use ManagesWebhooks;
     use ValidatesArguments;
 
+    /**
+     * Read-only POST endpoints that may be retried; used when the published config predates
+     * tryoto.retry.safe_post_paths.
+     */
+    public const array SAFE_POST_PATHS = [
+        '/rest/v2/checkOTODeliveryFee',
+        '/rest/v2/checkDeliveryFee',
+        '/rest/v2/getDeliveryFee',
+        '/rest/v2/orderStatus',
+        '/rest/v2/orderHistory',
+        '/rest/v2/trackShipment',
+        '/rest/v2/printLabel',
+        '/rest/v2/getShippingPriceTransactionsList',
+        '/rest/v2/checkCoverage',
+        '/rest/v2/availableCities',
+        '/rest/v2/availableTimeslots',
+        '/rest/v2/getCities',
+        '/rest/v2/getDeliveryEstimation',
+        '/rest/v2/aiEstimatedDeliveryDates',
+        '/rest/v2/getNationalAddressFromShortCode',
+        '/rest/v2/getReturnLink',
+        '/rest/v2/getReturnDetails',
+        '/rest/v2/productList',
+        '/rest/v2/getPackingOrders',
+        '/rest/v2/availableStoresForPickup',
+        '/rest/v2/availableCitiesForPickup',
+        '/rest/v2/checkOrderAvailability',
+    ];
+
     private string $url;
     private string $_token;
     private ?string $accessToken = null;
@@ -469,7 +498,7 @@ class TryotoService
             return true;
         }
 
-        $safePaths = (array) config('laravel-tryoto.tryoto.retry.safe_post_paths', []);
+        $safePaths = (array) config('laravel-tryoto.tryoto.retry.safe_post_paths', self::SAFE_POST_PATHS);
 
         return in_array($path, $safePaths, true);
     }
