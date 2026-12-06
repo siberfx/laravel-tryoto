@@ -141,6 +141,7 @@ All options in `config/laravel-tryoto.php`:
 | `tryoto.webhook.authorization_key` | `TRYOTO_WEBHOOK_AUTHORIZATION_KEY` |                                  | Sent to OTO on registration; required on incoming calls when set.           |
 | `tryoto.webhook.secret_key`        | `TRYOTO_WEBHOOK_SECRET`            |                                  | Key OTO uses to sign webhook payloads.                                      |
 | `tryoto.webhook.verify_signature`  | `TRYOTO_WEBHOOK_VERIFY_SIGNATURE`  | `false`                          | Reject incoming calls whose signature does not match `secret_key`.          |
+| `tryoto.webhook.idempotency_ttl`   | `TRYOTO_WEBHOOK_IDEMPOTENCY_TTL`   | `1440`                           | Minutes to remember processed webhook payloads. `0` disables duplicate suppression. |
 | `tryoto.webhook.timestamp_format`  | —                                  | `yyyy-MM-dd HH:mm:ss`            | Timestamp format OTO uses in payloads.                                      |
 | `tryoto.webhook.order_prefix`      | —                                  | `''`                             | Prefix OTO strips from order ids before sending the webhook.                |
 
@@ -517,7 +518,8 @@ OTO calls `POST|PUT /tryoto/webhook/callback` (route `tryoto.callback`). The con
 1. returns `401` if `authorization_key` is set and the `Authorization` header doesn't match it (with or without a `Bearer ` prefix);
 2. returns `401` if `verify_signature` is enabled and the signature is invalid. OTO signs `orderId:status:timestamp` with HmacSHA256 using your `secret_key`, Base64 encoded;
 3. returns `422` for an empty payload;
-4. dispatches `Siberfx\LaravelTryoto\app\Events\TryotoWebhookReceived` and responds `{"success": true}`.
+4. answers `{"success": true, "duplicate": true}` without dispatching anything if the exact same payload was already processed in the last `webhook.idempotency_ttl` minutes (default 1440, `0` disables). OTO retries deliveries it considers failed, so this keeps your listeners from handling the same status twice;
+5. dispatches `Siberfx\LaravelTryoto\app\Events\TryotoWebhookReceived` and responds `{"success": true}`. If a synchronous listener throws, the idempotency key is released and the error is returned to OTO, so its retry is processed normally.
 
 Handle the event with a listener:
 

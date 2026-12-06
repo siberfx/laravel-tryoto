@@ -100,6 +100,7 @@ return [
             'authorization_key' => env('TRYOTO_WEBHOOK_AUTHORIZATION_KEY'), // expected in the Authorization header
             'timestamp_format' => 'yyyy-MM-dd HH:mm:ss',
             'order_prefix' => '',
+            'idempotency_ttl' => env('TRYOTO_WEBHOOK_IDEMPOTENCY_TTL', 1440), // minutes to remember processed payloads, 0 disables
         ],
 
         // Forward incoming webhook events to chat channels. Every channel is off while its

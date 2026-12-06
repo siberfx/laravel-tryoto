@@ -176,3 +176,77 @@ describe('receiving webhooks', function () {
         $this->postJson('/tryoto/webhook/callback', signedPayload('wrong'))->assertOk();
     });
 });
+
+describe('idempotency', function () {
+    beforeEach(fn () => Event::fake([TryotoWebhookReceived::class]));
+
+    it('acknowledges a duplicate without dispatching it again', function () {
+        $payload = signedPayload();
+
+        $this->postJson('/tryoto/webhook/callback', $payload)->assertOk()->assertExactJson(['success' => true]);
+        $this->postJson('/tryoto/webhook/callback', $payload)->assertOk()->assertExactJson(['success' => true, 'duplicate' => true]);
+
+        Event::assertDispatchedTimes(TryotoWebhookReceived::class, 1);
+    });
+
+    it('treats the same payload with a different key order as a duplicate', function () {
+        $this->postJson('/tryoto/webhook/callback', ['orderId' => '1', 'status' => 'delivered', 'extra' => ['a' => 1, 'b' => 2]]);
+        $this->postJson('/tryoto/webhook/callback', ['extra' => ['b' => 2, 'a' => 1], 'status' => 'delivered', 'orderId' => '1'])
+            ->assertJson(['duplicate' => true]);
+
+        Event::assertDispatchedTimes(TryotoWebhookReceived::class, 1);
+    });
+
+    it('processes a new status for the same order', function () {
+        $this->postJson('/tryoto/webhook/callback', signedPayload(overrides: ['status' => 'shipped']));
+        $this->postJson('/tryoto/webhook/callback', signedPayload(overrides: ['status' => 'delivered']));
+
+        Event::assertDispatchedTimes(TryotoWebhookReceived::class, 2);
+    });
+
+    it('forgets processed payloads after the ttl', function () {
+        config(['laravel-tryoto.tryoto.webhook.idempotency_ttl' => 10]);
+        $payload = signedPayload();
+
+        $this->postJson('/tryoto/webhook/callback', $payload);
+        $this->travel(11)->minutes();
+        $this->postJson('/tryoto/webhook/callback', $payload)->assertExactJson(['success' => true]);
+
+        Event::assertDispatchedTimes(TryotoWebhookReceived::class, 2);
+    });
+
+    it('can be disabled with a ttl of 0', function () {
+        config(['laravel-tryoto.tryoto.webhook.idempotency_ttl' => 0]);
+        $payload = signedPayload();
+
+        $this->postJson('/tryoto/webhook/callback', $payload);
+        $this->postJson('/tryoto/webhook/callback', $payload);
+
+        Event::assertDispatchedTimes(TryotoWebhookReceived::class, 2);
+    });
+
+    it('does not remember rejected calls', function () {
+        config(['laravel-tryoto.tryoto.webhook.authorization_key' => 'auth-key']);
+        $payload = signedPayload();
+
+        $this->postJson('/tryoto/webhook/callback', $payload)->assertUnauthorized();
+        $this->postJson('/tryoto/webhook/callback', $payload, ['Authorization' => 'auth-key'])->assertExactJson(['success' => true]);
+
+        Event::assertDispatchedTimes(TryotoWebhookReceived::class, 1);
+    });
+});
+
+it('releases the idempotency key when a listener fails, so OTO\'s retry is processed', function () {
+    $calls = 0;
+    Event::listen(TryotoWebhookReceived::class, function () use (&$calls) {
+        if (++$calls === 1) {
+            throw new RuntimeException('database down');
+        }
+    });
+    $payload = signedPayload();
+
+    $this->postJson('/tryoto/webhook/callback', $payload)->assertServerError();
+    $this->postJson('/tryoto/webhook/callback', $payload)->assertOk()->assertExactJson(['success' => true]);
+
+    expect($calls)->toBe(2);
+});
