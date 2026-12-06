@@ -245,7 +245,13 @@ OTO access tokens are valid for one hour. On the first API call the service exch
 token (`POST /rest/v2/refreshToken`) for an access token and caches it for `cache_time` minutes.
 Every request sends it as `Authorization: Bearer <token>`.
 
-- If OTO answers `401`, the token is refreshed and the request is retried **once**.
+- If OTO answers `401`, the token is refreshed and the request is retried **once**. If another
+  worker already renewed the token in the meantime, that token is reused instead of fetching yet
+  another one.
+- The token exchange runs under a cache lock (`<cache_name>_lock`). When the token expires under
+  load, one worker fetches a new token while the others wait up to 15 seconds and then reuse it,
+  so OTO's `/refreshToken` endpoint isn't hit by every worker at once. Cache stores without lock
+  support simply skip the lock.
 - If the token exchange itself fails, `Siberfx\LaravelTryoto\app\Exceptions\TryotoException` is thrown.
 - `$oto->authorize(fresh: true)` forces a new token.
 - The cached token is encrypted with your `APP_KEY` (`tryoto.cache_encrypt`, on by default), so

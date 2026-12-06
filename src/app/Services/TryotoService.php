@@ -2,6 +2,9 @@
 
 namespace Siberfx\LaravelTryoto\app\Services;
 
+use Closure;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -73,13 +76,19 @@ class TryotoService
      * The cached token is encrypted with the app key unless tryoto.cache_encrypt is false, so
      * anyone who can read the cache store (shared Redis, file cache, ...) can't reuse it.
      *
+     * The exchange runs under a cache lock: when the token expires, concurrent workers wait for
+     * the first one to fetch a new token and then reuse it, instead of all calling
+     * /refreshToken at once.
+     *
+     * @param  bool  $fresh  ignore the cached token and always fetch a new one
      * @return string the full Authorization header value ("Bearer ...")
      */
     public function authorize(bool $fresh = false): string
     {
         if ($fresh) {
-            Cache::forget($this->cacheName);
             $this->accessToken = null;
+
+            return $this->accessToken = $this->withTokenLock(fn () => $this->exchangeAndStore());
         }
 
         if ($this->accessToken !== null) {
@@ -91,10 +100,57 @@ class TryotoService
             return $this->accessToken = $cached;
         }
 
+        // another worker may have stored a token while we were waiting for the lock
+        return $this->accessToken = $this->withTokenLock(fn () => $this->cachedToken() ?? $this->exchangeAndStore());
+    }
+
+
+    /**
+     * Replace a token OTO rejected with a 401.
+     *
+     * If the cache already holds a different token, another worker has refreshed it in the
+     * meantime and that one is used; only when the cache still holds the rejected token (or
+     * nothing) is a new one fetched. This keeps a burst of 401s from throwing away a token
+     * that was just renewed.
+     */
+    protected function renewRejectedToken(string $rejected): string
+    {
+        $this->accessToken = null;
+
+        return $this->accessToken = $this->withTokenLock(function () use ($rejected): string {
+            $cached = $this->cachedToken();
+
+            return $cached !== null && $cached !== $rejected ? $cached : $this->exchangeAndStore();
+        });
+    }
+
+
+    /**
+     * @param  Closure(): string  $callback
+     */
+    protected function withTokenLock(Closure $callback): string
+    {
+        $store = Cache::getStore();
+
+        if (!$store instanceof LockProvider) {
+            return $callback();
+        }
+
+        try {
+            return $store->lock($this->cacheName . '_lock', 30)->block(15, $callback);
+        } catch (LockTimeoutException) {
+            // the lock holder is stuck or died: fetch a token ourselves rather than fail the call
+            return $this->cachedToken() ?? $this->exchangeAndStore();
+        }
+    }
+
+
+    protected function exchangeAndStore(): string
+    {
         $token = $this->exchangeRefreshToken();
         $this->storeToken($token);
 
-        return $this->accessToken = $token;
+        return $token;
     }
 
 
@@ -200,8 +256,10 @@ class TryotoService
         while (true) {
             $started = hrtime(true);
 
+            $token = $this->authorize();
+
             try {
-                $response = $this->http($correlationId)->send($method, $this->url . $path, $options);
+                $response = $this->http($token, $correlationId)->send($method, $this->url . $path, $options);
             } catch (ConnectionException $exception) {
                 $logger->attempt($method, $path, $attempt, $correlationId, self::elapsedMs($started), null, $exception, $options);
 
@@ -220,7 +278,7 @@ class TryotoService
 
             if ($response->status() === 401 && !$refreshed) {
                 $refreshed = true;
-                $this->authorize(fresh: true);
+                $this->renewRejectedToken($token);
 
                 continue;
             }
@@ -308,12 +366,12 @@ class TryotoService
     }
 
 
-    protected function http(?string $correlationId = null): PendingRequest
+    protected function http(?string $token = null, ?string $correlationId = null): PendingRequest
     {
         return Http::acceptJson()
             ->timeout($this->timeout)
             ->withHeaders(array_filter([
-                'Authorization' => $this->authorize(),
+                'Authorization' => $token ?? $this->authorize(),
                 'X-Correlation-ID' => $correlationId,
             ]));
     }
