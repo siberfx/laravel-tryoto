@@ -3,37 +3,26 @@
 use Siberfx\LaravelTryoto\app\Http\Controllers\Api\TryOtoController;
 use Siberfx\LaravelTryoto\app\Services\TryotoService;
 
-it('uses the container bound service', function () {
-    expect(app(TryOtoController::class)->service)->toBe(app(TryotoService::class));
+it('only exposes the webhook endpoints', function () {
+    $methods = collect((new ReflectionClass(TryOtoController::class))->getMethods(ReflectionMethod::IS_PUBLIC))
+        ->filter(fn (ReflectionMethod $method) => $method->class === TryOtoController::class)
+        ->map->getName()
+        ->values()
+        ->all();
+
+    expect($methods)->toBe(['setWebhook', 'listenWebhook']);
 });
 
-it('builds and sends a createOrder body from the sample order', function () {
-    $this->fakeOto();
+it('ships no sample order data', function () {
+    $source = file_get_contents((new ReflectionClass(TryOtoController::class))->getFileName());
 
-    $body = app(TryOtoController::class)->dataSet();
-
-    $request = lastApiRequest();
-    expect($request->url())->toBe('https://api.tryoto.com/rest/v2/createOrder')
-        ->and(jsonBody($request)['orderId'])->toBe('1231223')
-        ->and($body['packageCount'])->toBe(2)
-        ->and($body['customer']['country'])->toBe('TR')
-        ->and($body['items'])->toHaveCount(2);
+    expect($source)->not->toContain('John Doe')
+        ->not->toContain('dataSet')
+        ->not->toContain('productsParser');
 });
 
-it('fills product defaults and computes row totals', function () {
-    $items = app(TryOtoController::class)->productsParser([
-        ['productId' => 1, 'name' => 'Shirt', 'price' => 12.5, 'quantity' => 2, 'sku' => 'S1'],
-    ]);
+it('receives webhooks without resolving the API client', function () {
+    $this->postJson('/tryoto/webhook/callback', ['orderId' => '1', 'status' => 'delivered'])->assertOk();
 
-    expect($items)->toBe([[
-        'productId' => 1,
-        'name' => 'Shirt',
-        'price' => 12.5,
-        'rowTotal' => 25.0,
-        'taxAmount' => 0,
-        'quantity' => 2,
-        'serialnumber' => '',
-        'sku' => 'S1',
-        'image' => '',
-    ]]);
+    expect(app()->resolved(TryotoService::class))->toBeFalse();
 });

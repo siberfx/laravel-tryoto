@@ -184,6 +184,61 @@ class ShippingController
 Methods return the decoded JSON response as an array. `listOrders()` and `orderDetail()` return
 objects (`stdClass`), as in earlier versions.
 
+### Sending your orders to OTO
+
+The package controller only handles the webhook routes. Build the OTO order from your own data in
+your own controller or job. A typical mapping from an Eloquent order:
+
+```php
+use App\Models\Order;
+use Siberfx\LaravelTryoto\app\Services\TryotoService;
+
+class SendOrderToOto
+{
+    public function __construct(private TryotoService $oto)
+    {
+    }
+
+    public function __invoke(Order $order): array
+    {
+        return $this->oto->createOrder([
+            'orderId' => $order->reference,
+            'pickupLocationCode' => 'main-warehouse',
+            'payment_method' => $order->is_paid ? 'paid' : 'cod',
+            'amount' => $order->total,
+            'amount_due' => $order->is_paid ? 0 : $order->total,
+            'subtotal' => $order->subtotal,
+            'shippingAmount' => $order->shipping_total,
+            'currency' => $order->currency,
+            'packageCount' => 1,
+            'packageWeight' => $order->weight_kg,
+            'orderDate' => $order->created_at->format('d/m/Y H:i'),
+            'customer' => [
+                'name' => $order->customer_name,
+                'email' => $order->customer_email,
+                'mobile' => $order->customer_phone,
+                'address' => $order->address_line,
+                'district' => $order->district,
+                'city' => $order->city,
+                'country' => $order->country_code,
+                'postcode' => $order->postcode,
+            ],
+            'items' => $order->lines->map(fn ($line) => [
+                'productId' => $line->product_id,
+                'name' => $line->name,
+                'price' => $line->unit_price,
+                'rowTotal' => $line->unit_price * $line->quantity,
+                'taxAmount' => $line->tax_total,
+                'quantity' => $line->quantity,
+                'sku' => $line->sku,
+            ])->all(),
+        ]);
+    }
+}
+```
+
+See the "Create Order" section of the [OTO API docs](https://apis.tryoto.com/) for every field.
+
 ## Authentication
 
 OTO access tokens are valid for one hour. On the first API call the service exchanges your refresh
