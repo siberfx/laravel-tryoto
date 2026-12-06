@@ -15,9 +15,10 @@ trait ManagesWebhooks
      * Defaults come from the "webhook" config section; the URL falls back to this package's
      * tryoto.callback route.
      *
-     * @param  array  $overrides  method, url, orderPrefix, timestampFormat, secretKey, authorizationKey, webhookType
+     * @param  array<string, mixed>  $overrides  method, url, orderPrefix, timestampFormat, secretKey, authorizationKey, webhookType
+     * @return array<string, mixed>|null
      */
-    public function setWebhook(array $overrides = [])
+    public function setWebhook(array $overrides = []): ?array
     {
         return $this->call('POST', '/rest/v2/webhook', array_merge($this->webhookDefaults(), $overrides));
     }
@@ -25,8 +26,10 @@ trait ManagesWebhooks
 
     /**
      * GET /rest/v2/webhook — list registered webhooks, optionally a single one by id.
+     *
+     * @return array<string, mixed>|null
      */
-    public function listWebhooks($id = null)
+    public function listWebhooks(string|int|null $id = null): ?array
     {
         return $this->call('GET', '/rest/v2/webhook', query: ['id' => $id]);
     }
@@ -34,9 +37,14 @@ trait ManagesWebhooks
 
     /**
      * PUT /rest/v2/webhook — method and url are required by OTO, so they default from config too.
+     *
+     * @param  array<string, mixed>  $parameters
+     * @return array<string, mixed>|null
      */
-    public function updateWebhook($id, array $parameters = [])
+    public function updateWebhook(string|int $id, array $parameters = []): ?array
     {
+        self::requireValue($id, 'id', __FUNCTION__);
+
         return $this->call('PUT', '/rest/v2/webhook', array_merge(
             $this->webhookDefaults(),
             $parameters,
@@ -47,9 +55,13 @@ trait ManagesWebhooks
 
     /**
      * DELETE /rest/v2/webhook?id={id}
+     *
+     * @return array<string, mixed>|null
      */
-    public function deleteWebhook($id)
+    public function deleteWebhook(string|int $id): ?array
     {
+        self::requireValue($id, 'id', __FUNCTION__);
+
         return $this->call('DELETE', '/rest/v2/webhook', query: ['id' => $id]);
     }
 
@@ -60,6 +72,8 @@ trait ManagesWebhooks
      *
      * walletTransaction payloads sign transactionStatus in place of status, and newOrders
      * payloads carry the order id and status inside "order" (incrementId / status).
+     *
+     * @param  array<string, mixed>  $payload
      */
     public static function verifyWebhookSignature(array $payload, string $secretKey): bool
     {
@@ -81,6 +95,9 @@ trait ManagesWebhooks
     }
 
 
+    /**
+     * @return array{method: string, url: string, orderPrefix: string, timestampFormat: string, secretKey: string, authorizationKey: string, webhookType: string}
+     */
     protected function webhookDefaults(): array
     {
         $config = config('laravel-tryoto.tryoto.webhook', []);

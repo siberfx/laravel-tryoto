@@ -513,6 +513,23 @@ app(TryotoNotifier::class)->extend('discord', new DiscordChannel());
 
 ## Error handling
 
+### Invalid arguments
+
+Wrapper methods check their arguments before sending anything. An empty order id, shipment id,
+phone, sku or status, an empty list, or a body without its required fields (for example
+`createOrder()` without `orderId`, `customer` and `items`, or `trackShipment()` without
+`trackingNumber`) throws `InvalidArgumentException`, and no request is sent:
+
+```php
+$oto->cancelOrder('');
+// InvalidArgumentException: cancelOrder(): orderId must not be empty.
+
+$oto->createOrder(['orderId' => 'A-1']);
+// InvalidArgumentException: createOrder(): missing required field(s): customer, items.
+```
+
+### API errors
+
 Non-2xx responses aren't thrown as exceptions. OTO's error body is returned so you can inspect it:
 
 ```php

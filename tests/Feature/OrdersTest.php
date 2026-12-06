@@ -29,21 +29,6 @@ it('returns order details as an object', function () {
         ->and($result->status)->toBe('delivered');
 });
 
-it('skips the request when no order id is given', function (string $method, array $arguments) {
-    $this->fakeOto();
-
-    expect($this->oto()->{$method}(...$arguments))->toBe([]);
-
-    Http::assertNothingSent();
-})->with([
-    'orderDetail' => ['orderDetail', [null]],
-    'cancelOrder' => ['cancelOrder', ['']],
-    'holdOrder' => ['holdOrder', [null]],
-    'unHoldOrder' => ['unHoldOrder', ['']],
-    'updateOrderStatus without ids' => ['updateOrderStatus', [[], 'delivered']],
-    'updateOrderStatus without status' => ['updateOrderStatus', [['1'], '']],
-]);
-
 it('returns OTO error bodies to the caller', function () {
     $this->fakeOto(routes: [
         '*/rest/v2/cancelOrder' => Http::response(['success' => false, 'otoErrorCode' => 'OTO1002', 'otoErrorMessage' => 'The order ID does not exist'], 404),

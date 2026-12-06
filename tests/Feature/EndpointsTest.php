@@ -20,7 +20,7 @@ dataset('endpoints', [
     'codTransactions' => [fn (TryotoService $oto) => $oto->codTransactions(['maxDate' => '2026-02-01']), 'GET', '/rest/v2/codTransactions', ['maxDate' => '2026-02-01'], []],
 
     // Orders
-    'createOrder' => [fn (TryotoService $oto) => $oto->createOrder(['orderId' => '1']), 'POST', '/rest/v2/createOrder', [], ['orderId' => '1']],
+    'createOrder' => [fn (TryotoService $oto) => $oto->createOrder(['orderId' => '1', 'customer' => ['name' => 'Jo'], 'items' => [['sku' => 'S1']]]), 'POST', '/rest/v2/createOrder', [], ['orderId' => '1', 'customer' => ['name' => 'Jo'], 'items' => [['sku' => 'S1']]]],
     'updateOrder' => [fn (TryotoService $oto) => $oto->updateOrder(['orderId' => '1', 'amount' => 10]), 'POST', '/rest/v2/updateOrder', [], ['orderId' => '1', 'amount' => 10]],
     'cancelOrder' => [fn (TryotoService $oto) => $oto->cancelOrder('1'), 'POST', '/rest/v2/cancelOrder', [], ['orderId' => '1']],
     'holdOrder' => [fn (TryotoService $oto) => $oto->holdOrder('1', 'stock', 'ar'), 'POST', '/rest/v2/holdOrder', [], ['orderId' => '1', 'onHoldReason' => 'stock', 'onHoldReasonLang' => 'ar']],
@@ -65,7 +65,7 @@ dataset('endpoints', [
     'deleteWebhook' => [fn (TryotoService $oto) => $oto->deleteWebhook(3), 'DELETE', '/rest/v2/webhook', ['id' => '3'], []],
 
     // Products & boxes
-    'createProduct' => [fn (TryotoService $oto) => $oto->createProduct(['sku' => 'S1']), 'POST', '/rest/v2/createProduct', [], ['sku' => 'S1']],
+    'createProduct' => [fn (TryotoService $oto) => $oto->createProduct(['productName' => 'Shirt', 'sku' => 'S1']), 'POST', '/rest/v2/createProduct', [], ['productName' => 'Shirt', 'sku' => 'S1']],
     'productList' => [fn (TryotoService $oto) => $oto->productList(2, 25), 'POST', '/rest/v2/productList', [], ['pageSize' => 25, 'currentPage' => 2]],
     'addBox' => [fn (TryotoService $oto) => $oto->addBox('medium', 30, 20, 10), 'POST', '/rest/v2/addBox', [], ['name' => 'medium', 'length' => 30, 'width' => 20, 'height' => 10]],
     'updateBox' => [fn (TryotoService $oto) => $oto->updateBox('medium', 31, 21, 11), 'POST', '/rest/v2/updateBox', [], ['name' => 'medium', 'length' => 31, 'width' => 21, 'height' => 11]],
@@ -73,10 +73,10 @@ dataset('endpoints', [
     'getBox all' => [fn (TryotoService $oto) => $oto->getBox(), 'GET', '/rest/v2/getBox', [], []],
 
     // Stock
-    'updateStockQuantity' => [fn (TryotoService $oto) => $oto->updateStockQuantity(['actionType' => 'adjust', 'qty' => 5]), 'POST', '/rest/v2/updateStockQuantity', [], ['actionType' => 'adjust', 'qty' => 5]],
+    'updateStockQuantity' => [fn (TryotoService $oto) => $oto->updateStockQuantity(['actionType' => 'adjust', 'sku' => 'S1', 'qty' => 0]), 'POST', '/rest/v2/updateStockQuantity', [], ['actionType' => 'adjust', 'sku' => 'S1', 'qty' => 0]],
     'checkInventoryStock' => [fn (TryotoService $oto) => $oto->checkInventoryStock(['SG1', 'SG2']), 'GET', '/rest/v2/checkInventoryStock', ['sku' => 'SG1,SG2'], []],
     'checkGlobalStock' => [fn (TryotoService $oto) => $oto->checkGlobalStock('SG1'), 'GET', '/rest/v2/checkGlobalStock', ['sku' => 'SG1'], []],
-    'createInventoryOrder' => [fn (TryotoService $oto) => $oto->createInventoryOrder(['action' => 'inbound']), 'POST', '/rest/v2/createInventoryOrder', [], ['action' => 'inbound']],
+    'createInventoryOrder' => [fn (TryotoService $oto) => $oto->createInventoryOrder(['action' => 'inbound', 'locationCode' => 'wh', 'items' => [['sku' => 'S1']]]), 'POST', '/rest/v2/createInventoryOrder', [], ['action' => 'inbound', 'locationCode' => 'wh', 'items' => [['sku' => 'S1']]]],
     'updatePackingStatus' => [fn (TryotoService $oto) => $oto->updatePackingStatus('1', 'packed'), 'POST', '/rest/v2/updatePackingStatus', [], ['orderId' => '1', 'packingStatus' => 'packed']],
     'getPackingOrders' => [fn (TryotoService $oto) => $oto->getPackingOrders('wh'), 'POST', '/rest/v2/getPackingOrders', [], ['warehouseCode' => 'wh']],
     'availableStoresForPickup' => [fn (TryotoService $oto) => $oto->availableStoresForPickup([['sku' => 'S1']], 'Riyadh'), 'POST', '/rest/v2/availableStoresForPickup', [], ['items' => [['sku' => 'S1']], 'selectedCity' => 'Riyadh']],

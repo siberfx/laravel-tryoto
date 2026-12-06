@@ -16,6 +16,7 @@ use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesReturns;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesShipments;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesStock;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesWebhooks;
+use Siberfx\LaravelTryoto\app\Services\Concerns\ValidatesArguments;
 
 /**
  * Client for the OTO REST API v2 (https://apis.tryoto.com).
@@ -34,6 +35,7 @@ class TryotoService
     use ManagesShipments;
     use ManagesStock;
     use ManagesWebhooks;
+    use ValidatesArguments;
 
     private string $url;
     private string $_token;
@@ -135,7 +137,20 @@ class TryotoService
      */
     public function call(string $method, string $path, array $data = [], array $query = []): ?array
     {
-        return $this->request($method, $path, $data, $query)->json();
+        $json = $this->request($method, $path, $data, $query)->json();
+
+        return is_array($json) ? $json : null;
+    }
+
+
+    /**
+     * Same as call(), decoding JSON objects as stdClass (used by listOrders() and orderDetail()).
+     */
+    public function callObject(string $method, string $path, array $data = [], array $query = []): object|array|null
+    {
+        $decoded = $this->request($method, $path, $data, $query)->object();
+
+        return is_object($decoded) || is_array($decoded) ? $decoded : null;
     }
 
 
