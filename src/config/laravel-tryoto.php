@@ -9,6 +9,11 @@ return [
         'timeout' => env('TRYOTO_TIMEOUT', 30), // HTTP timeout in seconds
         'sandbox' => env('TRYOTO_SANDBOX', false),
 
+        // false (default): OTO error bodies are returned as arrays, check ['success'] yourself.
+        // true: call() and the wrapper methods throw TryotoApiException on a non-2xx status, a
+        // body that is not JSON, or "success": false. Recommended for new projects.
+        'throw_on_error' => env('TRYOTO_THROW_ON_ERROR', false),
+
         // Connection errors and 5xx responses are retried with exponential backoff and jitter.
         // POSTs are only retried when the path is listed in safe_post_paths (read-only endpoints)
         // or when the connection was never established, so createOrder & co. are never duplicated.

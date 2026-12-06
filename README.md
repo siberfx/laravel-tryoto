@@ -107,6 +107,7 @@ All options in `config/laravel-tryoto.php`:
 | `tryoto.cache_time`                | —                                  | `58`                             | Minutes to cache the access token (OTO tokens are valid for 60).            |
 | `tryoto.cache_encrypt`            | `TRYOTO_CACHE_ENCRYPT`             | `true`                           | Encrypt the cached access token with `APP_KEY`.                             |
 | `tryoto.timeout`                   | `TRYOTO_TIMEOUT`                   | `30`                             | HTTP timeout in seconds.                                                    |
+| `tryoto.throw_on_error`            | `TRYOTO_THROW_ON_ERROR`            | `false`                          | Throw `TryotoApiException` instead of returning OTO error bodies.           |
 | `tryoto.retry.attempts`             | `TRYOTO_RETRY_ATTEMPTS`            | `3`                              | Total tries per request for connection errors and 5xx. `1` disables retries. |
 | `tryoto.retry.base_delay`           | —                                  | `200`                            | First backoff delay in ms, doubled on every attempt (with jitter).          |
 | `tryoto.retry.max_delay`            | —                                  | `5000`                           | Upper bound in ms for a single wait.                                        |
@@ -597,7 +598,10 @@ $oto->createOrder(['orderId' => 'A-1']);
 
 ### API errors
 
-Non-2xx responses aren't thrown as exceptions. OTO's error body is returned so you can inspect it:
+The package has two modes, picked with `tryoto.throw_on_error` (`TRYOTO_THROW_ON_ERROR`).
+
+**Returning errors (default, `false`).** Non-2xx responses aren't thrown. OTO's error body is
+returned so you can inspect it, and a body that isn't JSON comes back as `null`:
 
 ```php
 $result = $oto->cancelOrder('missing');
@@ -608,7 +612,38 @@ if (($result['success'] ?? false) !== true) {
 }
 ```
 
-Use `request()` when you need the HTTP status code. Only a failed token exchange throws:
+**Throwing errors (`true`, recommended for new projects).** `call()`, `callObject()` and every
+wrapper method throw `TryotoApiException` when OTO answers with a non-2xx status, a body that
+isn't JSON, or `"success": false`:
+
+```php
+use Siberfx\LaravelTryoto\app\Exceptions\TryotoApiException;
+
+try {
+    $oto->cancelOrder('missing');
+} catch (TryotoApiException $e) {
+    $e->status;            // 404
+    $e->otoErrorCode;      // "OTO1002"
+    $e->otoErrorMessage;   // "The order ID does not exist"
+    $e->method;            // "POST"
+    $e->path;              // "/rest/v2/cancelOrder"
+    $e->response;          // the Illuminate\Http\Client\Response
+    $e->getMessage();      // "OTO API error on POST /rest/v2/cancelOrder: The order ID does not exist [OTO1002] (HTTP 404)"
+}
+```
+
+`request()` always returns the raw `Response`, whatever the mode.
+
+### Exceptions at a glance
+
+| Exception                  | When                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| `InvalidArgumentException` | A wrapper method got an empty id or a body without its required fields. Nothing is sent. |
+| `TryotoApiException`       | `throw_on_error` is on and OTO answered with an error (see above).                     |
+| `TryotoException`          | The refresh token exchange failed, OTO is unreachable after retries, the circuit breaker is open, or the config is invalid. |
+
+`TryotoApiException` extends `TryotoException`, so catching `TryotoException` covers every OTO
+failure:
 
 ```php
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
@@ -616,8 +651,8 @@ use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
 try {
     $oto->accountInfo();
 } catch (TryotoException $e) {
-    $e->getMessage();   // "OTO authorization failed: Refresh Token is required (HTTP 400)"
-    $e->response;       // the Illuminate\Http\Client\Response from /refreshToken
+    $e->getMessage();   // e.g. "OTO authorization failed: Refresh Token is required (HTTP 400)"
+    $e->response;       // the Illuminate\Http\Client\Response, when there was one
 }
 ```
 

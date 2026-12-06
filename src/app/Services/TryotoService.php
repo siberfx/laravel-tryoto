@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Siberfx\LaravelTryoto\app\Exceptions\TryotoApiException;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesAccount;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesLocations;
@@ -242,11 +243,25 @@ class TryotoService
 
 
     /**
-     * Same as request(), returning the decoded JSON body as an array.
+     * Same as request(), returning the decoded JSON body as an array (null when the body is
+     * not JSON).
+     *
+     * With tryoto.throw_on_error enabled, a non-2xx status, a body that is not JSON or a body
+     * with "success": false throws TryotoApiException instead of being returned.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>|null
+     *
+     * @throws TryotoApiException
+     * @throws TryotoException
      */
     public function call(string $method, string $path, array $data = [], array $query = []): ?array
     {
-        $json = $this->request($method, $path, $data, $query)->json();
+        $response = $this->request($method, $path, $data, $query);
+        $this->ensureSuccessful($response, $method, $path);
+
+        $json = $response->json();
 
         return is_array($json) ? $json : null;
     }
@@ -254,12 +269,42 @@ class TryotoService
 
     /**
      * Same as call(), decoding JSON objects as stdClass (used by listOrders() and orderDetail()).
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $query
+     * @return object|array<mixed>|null
+     *
+     * @throws TryotoApiException
+     * @throws TryotoException
      */
     public function callObject(string $method, string $path, array $data = [], array $query = []): object|array|null
     {
-        $decoded = $this->request($method, $path, $data, $query)->object();
+        $response = $this->request($method, $path, $data, $query);
+        $this->ensureSuccessful($response, $method, $path);
+
+        $decoded = $response->object();
 
         return is_object($decoded) || is_array($decoded) ? $decoded : null;
+    }
+
+
+    /**
+     * @throws TryotoApiException when throw_on_error is on and the call did not succeed
+     */
+    protected function ensureSuccessful(Response $response, string $method, string $path): void
+    {
+        if (!config('laravel-tryoto.tryoto.throw_on_error', false)) {
+            return;
+        }
+
+        $json = $response->json();
+        $emptyBody = trim($response->body()) === '';
+
+        if (!$response->successful()
+            || (!is_array($json) && !$emptyBody)
+            || (is_array($json) && ($json['success'] ?? null) === false)) {
+            throw TryotoApiException::fromResponse($response, strtoupper($method), '/' . ltrim($path, '/'));
+        }
     }
 
 
