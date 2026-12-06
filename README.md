@@ -23,6 +23,7 @@ and webhooks.
 - [Quick start](#quick-start)
 - [Authentication](#authentication)
 - [Retries and circuit breaker](#retries-and-circuit-breaker)
+- [Logging](#logging)
 - [Usage](#usage)
   - [Orders](#orders)
   - [Shipping prices and shipments](#shipping-prices-and-shipments)
@@ -113,6 +114,12 @@ All options in `config/laravel-tryoto.php`:
 | `tryoto.circuit_breaker.enabled`    | `TRYOTO_CIRCUIT_BREAKER`           | `true`                           | Fail fast after repeated failures.                                          |
 | `tryoto.circuit_breaker.threshold`  | —                                  | `5`                              | Consecutive failed calls that open the circuit.                             |
 | `tryoto.circuit_breaker.cooldown`   | —                                  | `30`                             | Seconds the circuit stays open.                                             |
+| `tryoto.logging.channel`           | `TRYOTO_LOG_CHANNEL`               | `null`                           | Log channel. `null` uses the default channel.                               |
+| `tryoto.logging.level`             | `TRYOTO_LOG_LEVEL`                 | `debug`                          | Level for successful requests.                                              |
+| `tryoto.logging.log_requests`      | `TRYOTO_LOG_REQUESTS`              | `false`                          | Log every request (method, path, status, duration, attempt, correlation id). |
+| `tryoto.logging.log_payloads`      | `TRYOTO_LOG_PAYLOADS`              | `false`                          | Add the query, request and response bodies (masked).                        |
+| `tryoto.logging.log_errors`        | `TRYOTO_LOG_ERRORS`                | `true`                           | Log failed attempts and incidents (retries, rate limits, circuit trips) as warnings. |
+| `tryoto.logging.mask`              | —                                  | tokens, keys, contact details    | Keys replaced with `***` in logged payloads, at any depth.                  |
 | `tryoto.routes.set_webhook.enabled`    | `TRYOTO_SET_WEBHOOK_ROUTE`     | `true`                           | Register `GET /tryoto/set-webhook`. `false` removes the route.                |
 | `tryoto.routes.set_webhook.middleware` | —                              | `['web', 'auth', 'can:manage-tryoto-webhooks']` | Middleware protecting the set-webhook route.                   |
 | `tryoto.routes.callback.middleware`    | —                              | `[]`                             | Extra middleware for the webhook callback, e.g. `['throttle:120,1']`.         |
@@ -209,6 +216,33 @@ Every call goes through `request()`, which handles transient failures for you:
   the original `Illuminate\Http\Client\ConnectionException` as `getPrevious()`.
 
 `4xx` responses are neither retried nor counted as failures.
+
+## Logging
+
+Point the package at a log channel and choose what to record:
+
+```dotenv
+TRYOTO_LOG_CHANNEL=tryoto      # a channel from config/logging.php, or empty for the default
+TRYOTO_LOG_REQUESTS=true       # one entry per request
+TRYOTO_LOG_PAYLOADS=false      # add request and response bodies
+```
+
+Each entry carries the method, path, status, duration in milliseconds, attempt number and a
+correlation id:
+
+```text
+[tryoto] POST /rest/v2/createShipment 200 {"method":"POST","path":"/rest/v2/createShipment","status":200,"duration_ms":312.4,"attempt":1,"correlation_id":"6f1c..."}
+```
+
+- Failed attempts (connection errors, `5xx`) and incidents (circuit breaker trips, rate limits)
+  are logged as warnings even when `log_requests` is off. Set `TRYOTO_LOG_ERRORS=false` to silence them.
+- Payload values whose key is listed in `logging.mask` (tokens, webhook keys, signatures, phone,
+  mobile, email, customer, address, ...) are replaced with `***` at any depth. The `Authorization`
+  header is never logged.
+- Every request sends an `X-Correlation-ID` header to OTO. When the code runs inside an HTTP
+  request that carries `X-Correlation-ID` or `X-Request-ID`, that id is reused, so a page view or
+  webhook can be traced through your logs and OTO's support. Otherwise a UUID is generated per call
+  and kept across its retries.
 
 ## Usage
 

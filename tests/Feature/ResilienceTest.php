@@ -4,7 +4,6 @@ use Carbon\CarbonInterval;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
 
@@ -163,10 +162,6 @@ describe('circuit breaker', function () {
     });
 
     it('opens after the configured number of consecutive failures and fails fast', function () {
-        Log::shouldReceive('channel')->andReturnSelf();
-        Log::shouldReceive('warning')->once()->withArgs(fn (string $message, array $context) => str_contains($message, 'circuit breaker opened')
-            && $context['failures'] === 3
-            && $context['cooldown_seconds'] === 60);
         $this->fakeOto(routes: ['*/rest/v2/accountInfo' => Http::response([], 500)]);
 
         foreach (range(1, 3) as $ignored) {
@@ -177,6 +172,11 @@ describe('circuit breaker', function () {
             ->toThrow(TryotoException::class, 'circuit breaker open');
 
         expect(apiRequests())->toHaveCount(3);
+
+        $trips = tryotoLogs('circuit breaker opened');
+        expect($trips)->toHaveCount(1)
+            ->and($trips[0]['level'])->toBe('warning')
+            ->and($trips[0]['context'])->toMatchArray(['failures' => 3, 'cooldown_seconds' => 60, 'path' => '/rest/v2/accountInfo']);
     });
 
     it('counts connection failures', function () {

@@ -9,9 +9,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
-use Psr\Log\LoggerInterface;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesAccount;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesLocations;
@@ -24,6 +22,7 @@ use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesStock;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesWebhooks;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ValidatesArguments;
 use Siberfx\LaravelTryoto\app\Support\CircuitBreaker;
+use Siberfx\LaravelTryoto\app\Support\RequestLogger;
 
 /**
  * Client for the OTO REST API v2 (https://apis.tryoto.com).
@@ -189,25 +188,34 @@ class TryotoService
         $breaker = $this->circuitBreaker();
         $breaker->ensureClosed();
 
+        $logger = RequestLogger::fromConfig();
+        $correlationId = RequestLogger::correlationId();
+
         $maxAttempts = max(1, (int) config('laravel-tryoto.tryoto.retry.attempts', 3));
         $retrySafe = $this->isRetrySafe($method, $path);
         $refreshed = false;
         $attempt = 1;
 
         while (true) {
+            $started = hrtime(true);
+
             try {
-                $response = $this->http()->send($method, $this->url . $path, $options);
+                $response = $this->http($correlationId)->send($method, $this->url . $path, $options);
             } catch (ConnectionException $exception) {
+                $logger->attempt($method, $path, $attempt, $correlationId, self::elapsedMs($started), null, $exception, $options);
+
                 if ($attempt < $maxAttempts && ($retrySafe || self::neverConnected($exception))) {
                     $this->pause($this->backoffDelay($attempt++));
 
                     continue;
                 }
 
-                $this->recordFailure($breaker, $method, $path);
+                $this->recordFailure($breaker, $logger, $method, $path);
 
                 throw TryotoException::connectionFailed($exception, $method, $path);
             }
+
+            $logger->attempt($method, $path, $attempt, $correlationId, self::elapsedMs($started), $response, null, $options);
 
             if ($response->status() === 401 && !$refreshed) {
                 $refreshed = true;
@@ -223,7 +231,7 @@ class TryotoService
             }
 
             if ($response->serverError()) {
-                $this->recordFailure($breaker, $method, $path);
+                $this->recordFailure($breaker, $logger, $method, $path);
             } else {
                 $breaker->recordSuccess();
             }
@@ -255,11 +263,14 @@ class TryotoService
     }
 
 
-    protected function http(): PendingRequest
+    protected function http(?string $correlationId = null): PendingRequest
     {
         return Http::acceptJson()
             ->timeout($this->timeout)
-            ->withHeaders(['Authorization' => $this->authorize()]);
+            ->withHeaders(array_filter([
+                'Authorization' => $this->authorize(),
+                'X-Correlation-ID' => $correlationId,
+            ]));
     }
 
 
@@ -325,10 +336,10 @@ class TryotoService
     }
 
 
-    protected function recordFailure(CircuitBreaker $breaker, string $method, string $path): void
+    protected function recordFailure(CircuitBreaker $breaker, RequestLogger $logger, string $method, string $path): void
     {
         if ($breaker->recordFailure()) {
-            $this->logger()->warning('[tryoto] circuit breaker opened: OTO calls are paused', [
+            $logger->warning('circuit breaker opened: OTO calls are paused', [
                 'method' => $method,
                 'path' => $path,
                 'failures' => $breaker->failures(),
@@ -338,9 +349,9 @@ class TryotoService
     }
 
 
-    protected function logger(): LoggerInterface
+    protected static function elapsedMs(int|float $started): float
     {
-        return Log::channel(config('laravel-tryoto.tryoto.logging.channel'));
+        return (hrtime(true) - $started) / 1e6;
     }
 
 

@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Siberfx\LaravelTryoto\Tests\TestCase;
 
 uses(TestCase::class)->in(__DIR__);
@@ -38,4 +39,25 @@ function lastApiRequest(): Request
 function jsonBody(Request $request): array
 {
     return $request->body() === '' ? [] : json_decode($request->body(), true);
+}
+
+/**
+ * Records written to the package log channel during the test.
+ *
+ * @return list<array{level: string, message: string, context: array}>
+ */
+function tryotoLogs(?string $contains = null): array
+{
+    /** @var \Monolog\Handler\TestHandler $handler */
+    $handler = Log::channel('tryoto_test')->getLogger()->getHandlers()[0];
+
+    return collect($handler->getRecords())
+        ->map(fn ($record) => [
+            'level' => strtolower($record->level->getName()),
+            'message' => $record->message,
+            'context' => $record->context,
+        ])
+        ->filter(fn (array $record) => $contains === null || str_contains($record['message'], $contains))
+        ->values()
+        ->all();
 }

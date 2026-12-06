@@ -42,6 +42,21 @@ return [
             ],
         ],
 
+        // Log OTO API traffic. Failed attempts (connection errors, 5xx) and incidents (retries,
+        // rate limits, circuit breaker trips) are logged as warnings while log_errors is on.
+        'logging' => [
+            'channel' => env('TRYOTO_LOG_CHANNEL'), // null = the default log channel
+            'level' => env('TRYOTO_LOG_LEVEL', 'debug'), // level for successful requests
+            'log_requests' => env('TRYOTO_LOG_REQUESTS', false), // method, path, status, duration, attempt, correlation id
+            'log_payloads' => env('TRYOTO_LOG_PAYLOADS', false), // add query, request and response bodies (masked)
+            'log_errors' => env('TRYOTO_LOG_ERRORS', true),
+            'mask' => [ // keys whose values are replaced with *** at any depth (case insensitive)
+                'authorization', 'refresh_token', 'access_token', 'token', 'secretKey', 'secret_key',
+                'authorizationKey', 'authorization_key', 'signature', 'password', 'code',
+                'phone', 'mobile', 'email', 'customer', 'address', 'lat', 'lon',
+            ],
+        ],
+
         // After `threshold` consecutive failed calls (connection errors or 5xx once retries are
         // exhausted), stop calling OTO for `cooldown` seconds and throw a TryotoException instead.
         'circuit_breaker' => [
