@@ -35,6 +35,7 @@ and webhooks.
   - [Products, boxes and stock](#products-boxes-and-stock)
   - [Coverage, cities and addresses](#coverage-cities-and-addresses)
   - [Any other endpoint](#any-other-endpoint)
+  - [Response objects](#response-objects)
 - [Webhooks](#webhooks)
 - [Notifications: Slack, Telegram and email](#notifications-slack-telegram-and-email)
 - [Error handling](#error-handling)
@@ -495,6 +496,47 @@ $response = $oto->request('GET', '/rest/v2/salesChannel/getSalesChannelsList'); 
 $response->status();
 ```
 
+### Response objects
+
+The wrapper methods return arrays. When you prefer objects, `callDto()` sends the same request as
+`call()` and wraps the decoded body in a `Data` class (or returns `null` when the body isn't JSON):
+
+```php
+use Siberfx\LaravelTryoto\app\Data\DeliveryFee;
+use Siberfx\LaravelTryoto\app\Data\OrderStatus;
+
+$fees = $oto->callDto(DeliveryFee::class, 'POST', '/rest/v2/getDeliveryFee', ['orderId' => 'A-1']);
+$fees->options();               // every delivery option
+$option = $fees->cheapest();    // the lowest price, or null
+$fees->option(564);             // a single option by deliveryOptionId
+
+$status = $oto->callDto(OrderStatus::class, 'POST', '/rest/v2/orderStatus', ['orderId' => 'A-1']);
+$status->status();              // "shipmentInProgress"
+$status->trackingNumber();
+$status->trackingUrl();
+$status->isDelivered();
+$status->isFinal();             // delivered, returned or canceled
+```
+
+Every `Data` object is read-only and behaves like the array it wraps (`$status['status']`,
+`foreach`, `count()`, `json_encode()`), with dot-notation access through `get()`
+(`$fees->get('deliveryCompany.0.price')`), `has()`, `successful()` and `toArray()`. Fields OTO adds
+later are kept. Extend `Data` for your own response types:
+
+```php
+use Siberfx\LaravelTryoto\app\Data\Data;
+
+class Brand extends Data
+{
+    public function name(): ?string
+    {
+        return $this->get('brandName');
+    }
+}
+
+$brands = $oto->callDto(Brand::class, 'GET', '/rest/v2/getBrandList');
+```
+
 ## Webhooks
 
 ### Registering
@@ -556,6 +598,22 @@ Event::listen(function (TryotoWebhookReceived $event) {
     $tracking = $event->payload['trackingNumber'] ?? null;
 
     Order::where('reference', $orderId)->update(['shipping_status' => $status]);
+});
+```
+
+`$event->data()` wraps the payload in a `WebhookPayload` object whose accessors work for every
+webhook type (`newOrders` nests the order under `order`, `walletTransaction` uses
+`transactionStatus`):
+
+```php
+Event::listen(function (TryotoWebhookReceived $event) {
+    $webhook = $event->data();
+
+    $webhook->type();             // orderStatus, shipmentError, newOrders or walletTransaction
+    $webhook->orderId();
+    $webhook->status();
+    $webhook->trackingNumber();
+    $webhook->get('driverName');  // any other field, with dot notation
 });
 ```
 

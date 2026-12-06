@@ -11,3 +11,9 @@ arch('service concerns are traits')
 arch('exceptions extend RuntimeException')
     ->expect('Siberfx\LaravelTryoto\app\Exceptions')
     ->toExtend(RuntimeException::class);
+
+arch('response DTOs extend Data')
+    ->expect('Siberfx\LaravelTryoto\app\Data')
+    ->classes()
+    ->toExtend('Siberfx\LaravelTryoto\app\Data\Data')
+    ->ignoring('Siberfx\LaravelTryoto\app\Data\Data');

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Siberfx\LaravelTryoto\app\Data\Data;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoApiException;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesAccount;
@@ -370,6 +371,27 @@ class TryotoService
         $decoded = json_decode($response->body(), false);
 
         return is_object($decoded) || is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * Same as call(), wrapping the decoded body in a Data object (OrderStatus, DeliveryFee or
+     * your own subclass). Returns null when the body is not JSON.
+     *
+     * @template TData of Data
+     *
+     * @param  class-string<TData>  $class
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $query
+     * @return TData|null
+     *
+     * @throws TryotoApiException
+     * @throws TryotoException
+     */
+    public function callDto(string $class, string $method, string $path, array $data = [], array $query = [], ?int $timeout = null): ?Data
+    {
+        $json = $this->call($method, $path, $data, $query, $timeout);
+
+        return $json === null ? null : $class::from($json);
     }
 
     /**

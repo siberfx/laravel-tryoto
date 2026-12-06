@@ -3,6 +3,7 @@
 namespace Siberfx\LaravelTryoto\app\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
+use Siberfx\LaravelTryoto\app\Data\WebhookPayload;
 
 /**
  * Dispatched for every authenticated webhook call OTO sends to the tryoto.callback route.
@@ -21,6 +22,14 @@ class TryotoWebhookReceived
      */
     public function __construct(public array $payload)
     {
+    }
+
+    /**
+     * The payload wrapped in a WebhookPayload (orderId(), status(), trackingNumber(), ...).
+     */
+    public function data(): WebhookPayload
+    {
+        return WebhookPayload::from($this->payload);
     }
 
     /**
