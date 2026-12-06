@@ -21,6 +21,7 @@ and webhooks.
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Securing webhooks](#securing-webhooks)
+- [Production checklist](#production-checklist)
 - [Quick start](#quick-start)
 - [Authentication](#authentication)
 - [Retries and circuit breaker](#retries-and-circuit-breaker)
@@ -204,6 +205,51 @@ registered with them. While it is off in production:
 
 Also keep the `set-webhook` route behind its middleware (see [The `set-webhook` route](#the-set-webhook-route))
 and serve the callback over HTTPS.
+
+## Production checklist
+
+Go through this list before you ship, and again after changing credentials or servers. See
+[SECURITY.md](SECURITY.md) for how to report a vulnerability and more hardening tips.
+
+**Credentials**
+
+- [ ] `TRYOTO_REFRESH_TOKEN` and the webhook keys live in `.env` or your secret manager, never in git.
+- [ ] Rotate the OTO refresh token periodically (and right away when someone with access leaves):
+  generate a new one in the OTO dashboard, update `TRYOTO_REFRESH_TOKEN`, run
+  `php artisan config:cache` if you cache config, then `php artisan tryoto:check --fresh`. The
+  cached access token is replaced on the next 401.
+- [ ] `APP_KEY` is set and stable: the cached access token is encrypted with it.
+- [ ] `TRYOTO_SANDBOX=false` on production, `true` everywhere else.
+
+**Webhooks**
+
+- [ ] `TRYOTO_WEBHOOK_AUTHORIZATION_KEY` is set (see [Securing webhooks](#securing-webhooks)).
+- [ ] `TRYOTO_WEBHOOK_SECRET` is set and `TRYOTO_WEBHOOK_VERIFY_SIGNATURE=true`.
+- [ ] The webhook was (re-)registered with those keys, over HTTPS (`tryoto:check` shows it as registered).
+- [ ] `GET /tryoto/set-webhook` keeps its `auth` + `can:manage-tryoto-webhooks` middleware and only
+  administrators pass the gate, or the route is disabled with `TRYOTO_SET_WEBHOOK_ROUTE=false`.
+- [ ] Heavy listeners of `TryotoWebhookReceived` implement `ShouldQueue`, so OTO gets its `200` quickly.
+
+**Infrastructure**
+
+- [ ] The cache store is shared by every server and worker (Redis, Memcached or database) and
+  supports locks. The token, the token lock, the circuit breaker and webhook idempotency all live there.
+- [ ] A queue worker runs if you set `TRYOTO_NOTIFICATIONS_QUEUE` or queue your listeners, for
+  example under Supervisor: `php artisan queue:work --queue=tryoto,default`.
+- [ ] Consider `TRYOTO_THROW_ON_ERROR=true` so failed calls can't go unnoticed.
+
+**Monitoring**
+
+- [ ] `TRYOTO_LOG_CHANNEL` points to a channel you actually watch; `TRYOTO_LOG_ERRORS` stays `true`.
+- [ ] Alert on `401` problems: an expired or revoked refresh token makes every call throw
+  `TryotoException` ("OTO authorization failed ..."), so watch your exception tracker for it. A
+  single `401` on an API call is handled for you by refreshing the access token.
+- [ ] Alert on the package warnings: "rate limited by OTO (429)", "circuit breaker opened" and
+  failed attempts ("connection failed", `5xx`).
+- [ ] `TRYOTO_LOG_PAYLOADS` stays `false` unless you are debugging; payloads contain customer data
+  even with masking.
+- [ ] `php artisan tryoto:check` runs in your deployment pipeline (it exits with `1` on failure),
+  and on a schedule or with `--watch` for ongoing monitoring.
 
 ## Quick start
 
