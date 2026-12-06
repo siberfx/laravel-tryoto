@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
 
@@ -32,11 +33,11 @@ it('caches the access token between calls and instances', function () {
     $this->oto()->accountInfo();
 
     Http::assertSentCount(4); // one token exchange + three API calls
-    expect(Cache::get('oto_api_token'))->toBe('Bearer access-token');
+    expect(Crypt::decryptString(Cache::get('oto_api_token')))->toBe('Bearer access-token');
 });
 
 it('reuses a token that is already cached', function () {
-    Cache::put('oto_api_token', 'Bearer cached-token', now()->addHour());
+    Cache::put('oto_api_token', Crypt::encryptString('Bearer cached-token'), now()->addHour());
     $this->fakeOto();
 
     $this->oto()->accountInfo();
@@ -46,7 +47,7 @@ it('reuses a token that is already cached', function () {
 });
 
 it('forces a new token when asked', function () {
-    Cache::put('oto_api_token', 'Bearer cached-token', now()->addHour());
+    Cache::put('oto_api_token', Crypt::encryptString('Bearer cached-token'), now()->addHour());
     $this->fakeOto();
 
     expect($this->oto()->authorize(fresh: true))->toBe('Bearer access-token');
@@ -103,7 +104,7 @@ it('throws when no access token is returned', function () {
 
 it('uses the staging API and a separate cache key in sandbox mode', function () {
     config(['laravel-tryoto.tryoto.sandbox' => true]);
-    Cache::put('oto_api_token', 'Bearer live-token', now()->addHour());
+    Cache::put('oto_api_token', Crypt::encryptString('Bearer live-token'), now()->addHour());
     $this->fakeOto();
 
     $this->oto()->accountInfo();
@@ -111,7 +112,7 @@ it('uses the staging API and a separate cache key in sandbox mode', function () 
     Http::assertSent(fn (Request $request) => $request->url() === 'https://staging-api.tryoto.com/rest/v2/refreshToken'
         && $request['refresh_token'] === 'test-refresh-token');
     expect(lastApiRequest()->url())->toBe('https://staging-api.tryoto.com/rest/v2/accountInfo')
-        ->and(Cache::get('oto_api_token_sandbox'))->toBe('Bearer access-token');
+        ->and(Crypt::decryptString(Cache::get('oto_api_token_sandbox')))->toBe('Bearer access-token');
 });
 
 it('trims a trailing slash from the configured base url', function () {
@@ -121,4 +122,49 @@ it('trims a trailing slash from the configured base url', function () {
     $this->oto()->healthCheck();
 
     expect(lastApiRequest()->url())->toBe('https://api.tryoto.com/rest/v2/healthCheck');
+});
+
+describe('token cache encryption', function () {
+    it('never stores the access token in plaintext', function () {
+        $this->fakeOto();
+
+        $this->oto()->authorize();
+
+        $stored = Cache::get('oto_api_token');
+        expect($stored)->toBeString()
+            ->not->toContain('access-token')
+            ->and(Crypt::decryptString($stored))->toBe('Bearer access-token');
+    });
+
+    it('round trips the encrypted token across instances', function () {
+        $this->fakeOto();
+
+        $this->oto()->authorize();
+        app()->forgetInstance(\Siberfx\LaravelTryoto\app\Services\TryotoService::class);
+
+        expect($this->oto()->authorize())->toBe('Bearer access-token');
+        Http::assertSentCount(1);
+    });
+
+    it('replaces an unreadable cache entry with a new token', function (string $stored) {
+        Cache::put('oto_api_token', $stored, now()->addHour());
+        $this->fakeOto();
+
+        expect($this->oto()->authorize())->toBe('Bearer access-token')
+            ->and(Crypt::decryptString(Cache::get('oto_api_token')))->toBe('Bearer access-token');
+        Http::assertSentCount(1);
+    })->with([
+        'legacy plaintext token' => ['Bearer legacy-token'],
+        'garbage' => ['not-a-token'],
+        'encrypted with another key' => [fn () => (new \Illuminate\Encryption\Encrypter(str_repeat('x', 32), 'aes-256-cbc'))->encryptString('Bearer other')],
+    ]);
+
+    it('can store the token in plaintext when disabled', function () {
+        config(['laravel-tryoto.tryoto.cache_encrypt' => false]);
+        $this->fakeOto();
+
+        $this->oto()->authorize();
+
+        expect(Cache::get('oto_api_token'))->toBe('Bearer access-token');
+    });
 });

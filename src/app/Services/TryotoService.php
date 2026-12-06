@@ -2,9 +2,11 @@
 
 namespace Siberfx\LaravelTryoto\app\Services;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
 use Siberfx\LaravelTryoto\app\Services\Concerns\ManagesAccount;
@@ -43,6 +45,7 @@ class TryotoService
     private string $cacheName;
     private int $cacheTime;
     private int $timeout;
+    private bool $encryptCache;
 
     public function __construct()
     {
@@ -55,11 +58,15 @@ class TryotoService
         $this->cacheName = config('laravel-tryoto.tryoto.cache_name') . ($environment === 'test' ? '_sandbox' : '');
         $this->cacheTime = (int) config('laravel-tryoto.tryoto.cache_time');
         $this->timeout = (int) config('laravel-tryoto.tryoto.timeout', 30);
+        $this->encryptCache = (bool) config('laravel-tryoto.tryoto.cache_encrypt', true);
     }
 
 
     /**
      * Exchange the refresh token for an access token (valid 1 hour) and cache it.
+     *
+     * The cached token is encrypted with the app key unless tryoto.cache_encrypt is false, so
+     * anyone who can read the cache store (shared Redis, file cache, ...) can't reuse it.
      *
      * @return string the full Authorization header value ("Bearer ...")
      */
@@ -74,10 +81,60 @@ class TryotoService
             return $this->accessToken;
         }
 
-        if (Cache::has($this->cacheName)) {
-            return $this->accessToken = Cache::get($this->cacheName);
+        $cached = $this->cachedToken();
+        if ($cached !== null) {
+            return $this->accessToken = $cached;
         }
 
+        $token = $this->exchangeRefreshToken();
+        $this->storeToken($token);
+
+        return $this->accessToken = $token;
+    }
+
+
+    /**
+     * The token from the cache, or null when there is none or it can't be read: a legacy
+     * plaintext entry, one encrypted with another APP_KEY, or an encrypted entry after
+     * cache_encrypt was turned off. Any of those simply triggers a new token exchange.
+     */
+    protected function cachedToken(): ?string
+    {
+        $value = Cache::get($this->cacheName);
+
+        if (!is_string($value) || $value === '') {
+            return null;
+        }
+
+        if ($this->encryptCache) {
+            try {
+                $value = Crypt::decryptString($value);
+            } catch (DecryptException) {
+                return null;
+            }
+        }
+
+        return str_starts_with($value, 'Bearer ') ? $value : null;
+    }
+
+
+    protected function storeToken(string $token): void
+    {
+        Cache::put(
+            $this->cacheName,
+            $this->encryptCache ? Crypt::encryptString($token) : $token,
+            now()->addMinutes($this->cacheTime),
+        );
+    }
+
+
+    /**
+     * POST /rest/v2/refreshToken
+     *
+     * @return string the Authorization header value ("Bearer ...")
+     */
+    protected function exchangeRefreshToken(): string
+    {
         $response = Http::acceptJson()
             ->timeout($this->timeout)
             ->post($this->url . '/rest/v2/refreshToken', [
@@ -88,11 +145,7 @@ class TryotoService
             throw TryotoException::authorizationFailed($response);
         }
 
-        $token = 'Bearer ' . $response->json('access_token');
-
-        Cache::put($this->cacheName, $token, now()->addMinutes($this->cacheTime));
-
-        return $this->accessToken = $token;
+        return 'Bearer ' . $response->json('access_token');
     }
 
 

@@ -103,6 +103,7 @@ All options in `config/laravel-tryoto.php`:
 | `tryoto.test.token`                | `TRYOTO_TEST_REFRESH_TOKEN`        |                                  | Staging refresh token.                                                      |
 | `tryoto.cache_name`                | —                                  | `oto_api_token`                  | Cache key for the access token (`_sandbox` is appended in sandbox mode).    |
 | `tryoto.cache_time`                | —                                  | `58`                             | Minutes to cache the access token (OTO tokens are valid for 60).            |
+| `tryoto.cache_encrypt`            | `TRYOTO_CACHE_ENCRYPT`             | `true`                           | Encrypt the cached access token with `APP_KEY`.                             |
 | `tryoto.timeout`                   | `TRYOTO_TIMEOUT`                   | `30`                             | HTTP timeout in seconds.                                                    |
 | `tryoto.routes.set_webhook.enabled`    | `TRYOTO_SET_WEBHOOK_ROUTE`     | `true`                           | Register `GET /tryoto/set-webhook`. `false` removes the route.                |
 | `tryoto.routes.set_webhook.middleware` | —                              | `['web', 'auth', 'can:manage-tryoto-webhooks']` | Middleware protecting the set-webhook route.                   |
@@ -176,6 +177,10 @@ Every request sends it as `Authorization: Bearer <token>`.
 - If OTO answers `401`, the token is refreshed and the request is retried **once**.
 - If the token exchange itself fails, `Siberfx\LaravelTryoto\app\Exceptions\TryotoException` is thrown.
 - `$oto->authorize(fresh: true)` forces a new token.
+- The cached token is encrypted with your `APP_KEY` (`tryoto.cache_encrypt`, on by default), so
+  someone who can read the cache store can't reuse it. An entry that can't be decrypted (a
+  plaintext token cached by 3.x, or one encrypted with an old `APP_KEY`) is discarded and a new
+  token is fetched.
 
 ## Usage
 

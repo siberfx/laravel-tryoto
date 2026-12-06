@@ -5,6 +5,7 @@ return [
     'tryoto' => [
         'cache_name' => 'oto_api_token',
         'cache_time' => 58, // time in minutes, OTO access tokens are valid for 1 hour
+        'cache_encrypt' => env('TRYOTO_CACHE_ENCRYPT', true), // encrypt the cached access token with APP_KEY
         'timeout' => env('TRYOTO_TIMEOUT', 30), // HTTP timeout in seconds
         'sandbox' => env('TRYOTO_SANDBOX', false),
         'test' => [
