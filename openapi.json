@@ -1,0 +1,2956 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "OTO API v2 (endpoints wrapped by siberfx/laravel-tryoto)",
+        "version": "4.0.0",
+        "description": "Machine readable description of the OTO (tryoto.com) REST API v2 endpoints that siberfx/laravel-tryoto wraps. Each operationId is the name of the TryotoService method that calls it. Request bodies list the fields the package requires; OTO accepts more, see https://apis.tryoto.com/ for the complete reference.",
+        "license": {
+            "name": "MIT",
+            "url": "https://github.com/siberfx/laravel-tryoto/blob/main/LICENSE.md"
+        }
+    },
+    "externalDocs": {
+        "description": "Official OTO API documentation",
+        "url": "https://apis.tryoto.com/"
+    },
+    "servers": [
+        {
+            "url": "https://api.tryoto.com",
+            "description": "Live"
+        },
+        {
+            "url": "https://staging-api.tryoto.com",
+            "description": "Staging (sandbox)"
+        }
+    ],
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "Authorization"
+        },
+        {
+            "name": "Account"
+        },
+        {
+            "name": "Transactions"
+        },
+        {
+            "name": "Orders"
+        },
+        {
+            "name": "Customer notifications"
+        },
+        {
+            "name": "Shipping prices"
+        },
+        {
+            "name": "Shipments"
+        },
+        {
+            "name": "Print"
+        },
+        {
+            "name": "Tracking"
+        },
+        {
+            "name": "Return shipments"
+        },
+        {
+            "name": "Pickup locations"
+        },
+        {
+            "name": "Webhooks"
+        },
+        {
+            "name": "Products"
+        },
+        {
+            "name": "Stock management"
+        },
+        {
+            "name": "Carrier & coverage"
+        },
+        {
+            "name": "National address"
+        }
+    ],
+    "paths": {
+        "/rest/v2/refreshToken": {
+            "post": {
+                "operationId": "authorize",
+                "tags": [
+                    "Authorization"
+                ],
+                "summary": "Exchange the refresh token for a 1 hour access token",
+                "description": "Wrapped by TryotoService::authorize().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "refresh_token"
+                                ],
+                                "properties": {
+                                    "refresh_token": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Access token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "access_token"
+                                    ],
+                                    "properties": {
+                                        "access_token": {
+                                            "type": "string"
+                                        },
+                                        "expires_in": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/rest/v2/healthCheck": {
+            "get": {
+                "operationId": "healthCheck",
+                "tags": [
+                    "Authorization"
+                ],
+                "summary": "Check that the API is reachable",
+                "description": "Wrapped by TryotoService::healthCheck().",
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/accountInfo": {
+            "get": {
+                "operationId": "accountInfo",
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Account details",
+                "description": "Wrapped by TryotoService::accountInfo().",
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/buyCredit": {
+            "post": {
+                "operationId": "buyCredit",
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Get a payment link to buy credit",
+                "description": "Wrapped by TryotoService::buyCredit().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "amount"
+                                ],
+                                "properties": {
+                                    "amount": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/requestMobileVerification": {
+            "post": {
+                "operationId": "requestMobileVerification",
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Send a verification code to a phone",
+                "description": "Wrapped by TryotoService::requestMobileVerification().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "phone"
+                                ],
+                                "properties": {
+                                    "phone": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/verifyMobileNumber": {
+            "post": {
+                "operationId": "verifyMobileNumber",
+                "tags": [
+                    "Account"
+                ],
+                "summary": "Verify a phone with the received code",
+                "description": "Wrapped by TryotoService::verifyMobileNumber().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "phone",
+                                    "code",
+                                    "token"
+                                ],
+                                "properties": {
+                                    "phone": {},
+                                    "code": {},
+                                    "token": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getShippingPriceTransactionsList": {
+            "post": {
+                "operationId": "shippingPriceTransactions",
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Shipping price transactions of a shipment or order",
+                "description": "Wrapped by TryotoService::shippingPriceTransactions().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/creditTransactions": {
+            "get": {
+                "operationId": "creditTransactions",
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Credit transactions",
+                "description": "Wrapped by TryotoService::creditTransactions().",
+                "parameters": [
+                    {
+                        "name": "perPage",
+                        "in": "query",
+                        "required": false,
+                        "description": "Page size (max 100)",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "minDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "maxDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "orderId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/shipmentTransactions": {
+            "get": {
+                "operationId": "shipmentTransactions",
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Shipment transactions",
+                "description": "Wrapped by TryotoService::shipmentTransactions().",
+                "parameters": [
+                    {
+                        "name": "perPage",
+                        "in": "query",
+                        "required": false,
+                        "description": "Page size (max 100)",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "minDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "maxDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/codTransactions": {
+            "get": {
+                "operationId": "codTransactions",
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "COD wallet balance and movements",
+                "description": "Wrapped by TryotoService::codTransactions().",
+                "parameters": [
+                    {
+                        "name": "perPage",
+                        "in": "query",
+                        "required": false,
+                        "description": "Page size (max 100)",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "minDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "maxDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/createOrder": {
+            "post": {
+                "operationId": "createOrder",
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Create an order",
+                "description": "Wrapped by TryotoService::createOrder().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId",
+                                    "customer",
+                                    "items"
+                                ],
+                                "properties": {
+                                    "orderId": {},
+                                    "customer": {},
+                                    "items": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/updateOrder": {
+            "post": {
+                "operationId": "updateOrder",
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Update an order",
+                "description": "Wrapped by TryotoService::updateOrder().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/updateOrderStatus": {
+            "post": {
+                "operationId": "updateOrderStatus",
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Update the status of one or more orders",
+                "description": "Wrapped by TryotoService::updateOrderStatus().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderIds",
+                                    "status"
+                                ],
+                                "properties": {
+                                    "orderIds": {},
+                                    "status": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/cancelOrder": {
+            "post": {
+                "operationId": "cancelOrder",
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Cancel an order",
+                "description": "Wrapped by TryotoService::cancelOrder().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/orders": {
+            "get": {
+                "operationId": "listOrders",
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "List orders",
+                "description": "Wrapped by TryotoService::listOrders().",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "perPage",
+                        "in": "query",
+                        "required": false,
+                        "description": "Page size (max 100)",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "minDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "maxDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/holdOrder": {
+            "post": {
+                "operationId": "holdOrder",
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Put an order on hold",
+                "description": "Wrapped by TryotoService::holdOrder().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/unHoldOrder": {
+            "post": {
+                "operationId": "unHoldOrder",
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Release an order from hold",
+                "description": "Wrapped by TryotoService::unHoldOrder().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/orderDetails": {
+            "get": {
+                "operationId": "orderDetail",
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Order details",
+                "description": "Wrapped by TryotoService::orderDetail().",
+                "parameters": [
+                    {
+                        "name": "orderId",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/checkOrderAvailability": {
+            "post": {
+                "operationId": "checkOrderAvailability",
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Check shipping rules for an order",
+                "description": "Wrapped by TryotoService::checkOrderAvailability().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/orders/{orderId}/customer-notifications": {
+            "get": {
+                "operationId": "customerNotifications",
+                "tags": [
+                    "Customer notifications"
+                ],
+                "summary": "Notifications sent to the customer of an order",
+                "description": "Wrapped by TryotoService::customerNotifications().",
+                "parameters": [
+                    {
+                        "name": "orderId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/checkOTODeliveryFee": {
+            "post": {
+                "operationId": "checkOTODeliveryFee",
+                "tags": [
+                    "Shipping prices"
+                ],
+                "summary": "Prices using OTO's carrier contracts",
+                "description": "Wrapped by TryotoService::checkOTODeliveryFee().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/checkDeliveryFee": {
+            "post": {
+                "operationId": "checkDeliveryFee",
+                "tags": [
+                    "Shipping prices"
+                ],
+                "summary": "Prices using the carriers activated on the account",
+                "description": "Wrapped by TryotoService::checkDeliveryFee().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getDeliveryFee": {
+            "post": {
+                "operationId": "getDeliveryFee",
+                "tags": [
+                    "Shipping prices"
+                ],
+                "summary": "Delivery options and prices for an order",
+                "description": "Wrapped by TryotoService::getDeliveryFee().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getDeliveryOptions": {
+            "get": {
+                "operationId": "getDeliveryOptions",
+                "tags": [
+                    "Shipping prices"
+                ],
+                "summary": "Delivery options of the account",
+                "description": "Wrapped by TryotoService::getDeliveryOptions().",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "city",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/createShipment": {
+            "post": {
+                "operationId": "createShipment",
+                "tags": [
+                    "Shipments"
+                ],
+                "summary": "Create a shipment for an order",
+                "description": "Wrapped by TryotoService::createShipment().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId",
+                                    "deliveryOptionId"
+                                ],
+                                "properties": {
+                                    "orderId": {},
+                                    "deliveryOptionId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/cancelShipment": {
+            "post": {
+                "operationId": "cancelShipment",
+                "tags": [
+                    "Shipments"
+                ],
+                "summary": "Cancel a shipment",
+                "description": "Wrapped by TryotoService::cancelShipment().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/print/{orderId}": {
+            "get": {
+                "operationId": "printAwb",
+                "tags": [
+                    "Print"
+                ],
+                "summary": "AWB print URL of an order",
+                "description": "Wrapped by TryotoService::printAwb().",
+                "parameters": [
+                    {
+                        "name": "orderId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "internationalProforma",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "printReverseShipment",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/printLabel": {
+            "post": {
+                "operationId": "printLabel",
+                "tags": [
+                    "Print"
+                ],
+                "summary": "Print a label (awb, proforma, orderDetailsTemplate, return-order)",
+                "description": "Wrapped by TryotoService::printLabel().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/orderStatus": {
+            "post": {
+                "operationId": "orderStatus",
+                "tags": [
+                    "Tracking"
+                ],
+                "summary": "Current status and tracking of an order",
+                "description": "Wrapped by TryotoService::orderStatus().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/orderHistory": {
+            "post": {
+                "operationId": "orderHistory",
+                "tags": [
+                    "Tracking"
+                ],
+                "summary": "Status history of orders",
+                "description": "Wrapped by TryotoService::orderHistory().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderIds"
+                                ],
+                                "properties": {
+                                    "orderIds": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/trackShipment": {
+            "post": {
+                "operationId": "trackShipment",
+                "tags": [
+                    "Tracking"
+                ],
+                "summary": "Track a shipment by tracking number",
+                "description": "Wrapped by TryotoService::trackShipment().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "trackingNumber"
+                                ],
+                                "properties": {
+                                    "trackingNumber": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/createReturnShipment": {
+            "post": {
+                "operationId": "createReturnShipment",
+                "tags": [
+                    "Return shipments"
+                ],
+                "summary": "Create a return shipment",
+                "description": "Wrapped by TryotoService::createReturnShipment().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getReturnLink": {
+            "post": {
+                "operationId": "getReturnLink",
+                "tags": [
+                    "Return shipments"
+                ],
+                "summary": "Customer return link",
+                "description": "Wrapped by TryotoService::getReturnLink().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getReturnDetails": {
+            "post": {
+                "operationId": "getReturnDetails",
+                "tags": [
+                    "Return shipments"
+                ],
+                "summary": "Return details",
+                "description": "Wrapped by TryotoService::getReturnDetails().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/triggerReturnSms": {
+            "post": {
+                "operationId": "triggerReturnSms",
+                "tags": [
+                    "Return shipments"
+                ],
+                "summary": "Send the return SMS",
+                "description": "Wrapped by TryotoService::triggerReturnSms().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId"
+                                ],
+                                "properties": {
+                                    "orderId": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/createPickupLocation": {
+            "post": {
+                "operationId": "createPickupLocation",
+                "tags": [
+                    "Pickup locations"
+                ],
+                "summary": "Create a pickup location",
+                "description": "Wrapped by TryotoService::createPickupLocation().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "code"
+                                ],
+                                "properties": {
+                                    "code": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/updatePickupLocation": {
+            "post": {
+                "operationId": "updatePickupLocation",
+                "tags": [
+                    "Pickup locations"
+                ],
+                "summary": "Update a pickup location",
+                "description": "Wrapped by TryotoService::updatePickupLocation().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "code"
+                                ],
+                                "properties": {
+                                    "code": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getPickupLocationList": {
+            "get": {
+                "operationId": "getPickupLocationList",
+                "tags": [
+                    "Pickup locations"
+                ],
+                "summary": "List pickup locations",
+                "description": "Wrapped by TryotoService::getPickupLocationList().",
+                "parameters": [
+                    {
+                        "name": "minDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "maxDate",
+                        "in": "query",
+                        "required": false,
+                        "description": "yyyy-mm-dd",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/pickupLocationWorkingHours": {
+            "post": {
+                "operationId": "pickupLocationWorkingHours",
+                "tags": [
+                    "Pickup locations"
+                ],
+                "summary": "Add or update working hours",
+                "description": "Wrapped by TryotoService::pickupLocationWorkingHours().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "pickupLocations"
+                                ],
+                                "properties": {
+                                    "pickupLocations": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/webhook": {
+            "post": {
+                "operationId": "setWebhook",
+                "tags": [
+                    "Webhooks"
+                ],
+                "summary": "Register a webhook",
+                "description": "Wrapped by TryotoService::setWebhook().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "method",
+                                    "url",
+                                    "webhookType"
+                                ],
+                                "properties": {
+                                    "method": {},
+                                    "url": {},
+                                    "webhookType": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            },
+            "get": {
+                "operationId": "listWebhooks",
+                "tags": [
+                    "Webhooks"
+                ],
+                "summary": "List webhooks",
+                "description": "Wrapped by TryotoService::listWebhooks().",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "updateWebhook",
+                "tags": [
+                    "Webhooks"
+                ],
+                "summary": "Update a webhook",
+                "description": "Wrapped by TryotoService::updateWebhook().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "id",
+                                    "method",
+                                    "url"
+                                ],
+                                "properties": {
+                                    "id": {},
+                                    "method": {},
+                                    "url": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "deleteWebhook",
+                "tags": [
+                    "Webhooks"
+                ],
+                "summary": "Delete a webhook",
+                "description": "Wrapped by TryotoService::deleteWebhook().",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/createProduct": {
+            "post": {
+                "operationId": "createProduct",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Create a product",
+                "description": "Wrapped by TryotoService::createProduct().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "productName",
+                                    "sku"
+                                ],
+                                "properties": {
+                                    "productName": {},
+                                    "sku": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/productList": {
+            "post": {
+                "operationId": "productList",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "List products",
+                "description": "Wrapped by TryotoService::productList().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/addBox": {
+            "post": {
+                "operationId": "addBox",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Add a box (cm)",
+                "description": "Wrapped by TryotoService::addBox().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "name",
+                                    "length",
+                                    "width",
+                                    "height"
+                                ],
+                                "properties": {
+                                    "name": {},
+                                    "length": {},
+                                    "width": {},
+                                    "height": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/updateBox": {
+            "post": {
+                "operationId": "updateBox",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Update a box",
+                "description": "Wrapped by TryotoService::updateBox().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "name",
+                                    "length",
+                                    "width",
+                                    "height"
+                                ],
+                                "properties": {
+                                    "name": {},
+                                    "length": {},
+                                    "width": {},
+                                    "height": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getBox": {
+            "get": {
+                "operationId": "getBox",
+                "tags": [
+                    "Products"
+                ],
+                "summary": "All boxes, or one by name",
+                "description": "Wrapped by TryotoService::getBox().",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/updateStockQuantity": {
+            "post": {
+                "operationId": "updateStockQuantity",
+                "tags": [
+                    "Stock management"
+                ],
+                "summary": "Update stock quantity",
+                "description": "Wrapped by TryotoService::updateStockQuantity().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "sku",
+                                    "qty"
+                                ],
+                                "properties": {
+                                    "sku": {},
+                                    "qty": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/checkInventoryStock": {
+            "get": {
+                "operationId": "checkInventoryStock",
+                "tags": [
+                    "Stock management"
+                ],
+                "summary": "Stock per location",
+                "description": "Wrapped by TryotoService::checkInventoryStock().",
+                "parameters": [
+                    {
+                        "name": "sku",
+                        "in": "query",
+                        "required": true,
+                        "description": "Comma separated skus",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/checkGlobalStock": {
+            "get": {
+                "operationId": "checkGlobalStock",
+                "tags": [
+                    "Stock management"
+                ],
+                "summary": "Total stock across locations",
+                "description": "Wrapped by TryotoService::checkGlobalStock().",
+                "parameters": [
+                    {
+                        "name": "sku",
+                        "in": "query",
+                        "required": true,
+                        "description": "Comma separated skus",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/createInventoryOrder": {
+            "post": {
+                "operationId": "createInventoryOrder",
+                "tags": [
+                    "Stock management"
+                ],
+                "summary": "Inbound or outbound inventory movement",
+                "description": "Wrapped by TryotoService::createInventoryOrder().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "action",
+                                    "locationCode",
+                                    "items"
+                                ],
+                                "properties": {
+                                    "action": {},
+                                    "locationCode": {},
+                                    "items": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/updatePackingStatus": {
+            "post": {
+                "operationId": "updatePackingStatus",
+                "tags": [
+                    "Stock management"
+                ],
+                "summary": "Update the packing status of an order",
+                "description": "Wrapped by TryotoService::updatePackingStatus().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "orderId",
+                                    "packingStatus"
+                                ],
+                                "properties": {
+                                    "orderId": {},
+                                    "packingStatus": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getPackingOrders": {
+            "post": {
+                "operationId": "getPackingOrders",
+                "tags": [
+                    "Stock management"
+                ],
+                "summary": "Orders ready for packing in a warehouse",
+                "description": "Wrapped by TryotoService::getPackingOrders().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "warehouseCode"
+                                ],
+                                "properties": {
+                                    "warehouseCode": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/availableStoresForPickup": {
+            "post": {
+                "operationId": "availableStoresForPickup",
+                "tags": [
+                    "Stock management"
+                ],
+                "summary": "Stores that can serve the items for pickup",
+                "description": "Wrapped by TryotoService::availableStoresForPickup().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "items"
+                                ],
+                                "properties": {
+                                    "items": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/availableCitiesForPickup": {
+            "post": {
+                "operationId": "availableCitiesForPickup",
+                "tags": [
+                    "Stock management"
+                ],
+                "summary": "Cities with pickup stores",
+                "description": "Wrapped by TryotoService::availableCitiesForPickup().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/checkCoverage": {
+            "post": {
+                "operationId": "checkCoverage",
+                "tags": [
+                    "Carrier & coverage"
+                ],
+                "summary": "Check carrier coverage",
+                "description": "Wrapped by TryotoService::checkCoverage().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/availableCities": {
+            "post": {
+                "operationId": "availableCities",
+                "tags": [
+                    "Carrier & coverage"
+                ],
+                "summary": "Cities served",
+                "description": "Wrapped by TryotoService::availableCities().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/availableTimeslots": {
+            "post": {
+                "operationId": "availableTimeslots",
+                "tags": [
+                    "Carrier & coverage"
+                ],
+                "summary": "Available delivery time slots",
+                "description": "Wrapped by TryotoService::availableTimeslots().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getCities": {
+            "post": {
+                "operationId": "getCities",
+                "tags": [
+                    "Carrier & coverage"
+                ],
+                "summary": "Cities of a country",
+                "description": "Wrapped by TryotoService::getCities().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "country"
+                                ],
+                                "properties": {
+                                    "country": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getDeliveryEstimation": {
+            "post": {
+                "operationId": "getDeliveryEstimation",
+                "tags": [
+                    "Carrier & coverage"
+                ],
+                "summary": "Delivery time estimation",
+                "description": "Wrapped by TryotoService::getDeliveryEstimation().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/aiEstimatedDeliveryDates": {
+            "post": {
+                "operationId": "aiEstimatedDeliveryDates",
+                "tags": [
+                    "Carrier & coverage"
+                ],
+                "summary": "AI estimated delivery dates",
+                "description": "Wrapped by TryotoService::aiEstimatedDeliveryDates().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rest/v2/getNationalAddressFromShortCode": {
+            "post": {
+                "operationId": "nationalAddressFromShortCode",
+                "tags": [
+                    "National address"
+                ],
+                "summary": "Saudi national address from a short code",
+                "description": "Wrapped by TryotoService::nationalAddressFromShortCode().",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "required": [
+                                    "shortAddressCode"
+                                ],
+                                "properties": {
+                                    "shortAddressCode": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Success"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Error"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Access token from POST /rest/v2/refreshToken"
+            }
+        },
+        "schemas": {
+            "Error": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "otoErrorCode": {
+                        "type": "string",
+                        "example": "OTO1002"
+                    },
+                    "otoErrorMessage": {
+                        "type": "string",
+                        "example": "The order ID does not exist"
+                    }
+                },
+                "additionalProperties": true
+            }
+        },
+        "responses": {
+            "Success": {
+                "description": "Successful response",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            },
+            "Error": {
+                "description": "OTO error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            },
+            "RateLimited": {
+                "description": "Too many requests; honour the Retry-After header",
+                "headers": {
+                    "Retry-After": {
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Seconds or an HTTP date"
+                    }
+                },
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Error"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

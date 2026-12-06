@@ -926,6 +926,22 @@ php artisan tryoto:check --watch --interval=300 --max-runs=12
 | National address   | `POST /rest/v2/getNationalAddressFromShortCode`       | `nationalAddressFromShortCode()`         |
 | Anything else      | any                                                   | `call()` / `request()`                   |
 
+### OpenAPI specification
+
+[`openapi.json`](openapi.json) (OpenAPI 3.0) describes every endpoint in the table above: method,
+path, query parameters, the body fields the package requires, the bearer authentication and OTO's
+error format. Each `operationId` is the name of the `TryotoService` method that calls it. The file
+ships with the package (`vendor/siberfx/laravel-tryoto/openapi.json`), so you can:
+
+- browse it in Swagger UI, Redoc, Postman or Insomnia;
+- generate a client in another language with OpenAPI Generator;
+- validate your fakes or recorded requests against it in contract tests, for example with
+  [`league/openapi-psr7-validator`](https://github.com/thephpleague/openapi-psr7-validator).
+
+The package's own test suite checks that every wrapper calls an endpoint described in the spec and
+that every operation in the spec has a wrapper. It covers the wrapped endpoints only; see the
+[official docs](https://apis.tryoto.com/) for all fields.
+
 ## Testing your application
 
 The package uses Laravel's HTTP client, so `Http::fake()` keeps your tests away from the real API:
