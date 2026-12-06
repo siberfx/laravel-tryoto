@@ -39,6 +39,7 @@ and webhooks.
 - [Webhooks](#webhooks)
 - [Notifications: Slack, Telegram and email](#notifications-slack-telegram-and-email)
 - [Error handling](#error-handling)
+- [Health check command](#health-check-command)
 - [Endpoint reference](#endpoint-reference)
 - [Testing your application](#testing-your-application)
 - [Testing the package](#testing-the-package)
@@ -819,6 +820,42 @@ try {
 ```
 
 The full list of `OTO1xxx` error codes is in the "Error Codes" section of the [API docs](https://apis.tryoto.com/).
+
+## Health check command
+
+`php artisan tryoto:check` verifies the integration end to end:
+
+| Check                 | Fails when                                                    | Warns when                                         |
+| --------------------- | ------------------------------------------------------------- | -------------------------------------------------- |
+| Configuration         | `configErrors()` reports a problem                            |                                                    |
+| Token exchange        | OTO rejects the refresh token or can't be reached             |                                                    |
+| API health            | `GET /rest/v2/healthCheck` doesn't answer 2xx                 |                                                    |
+| Webhook URL           | no URL is configured and the callback route is missing        | the URL isn't HTTPS                                |
+| Webhook authorization |                                                               | `authorization_key` is empty                       |
+| Webhook registration  |                                                               | the URL isn't among the webhooks registered at OTO |
+
+```text
+$ php artisan tryoto:check
++-----------------------+--------+-----------------------------------------------+
+| Check                 | Status | Details                                       |
++-----------------------+--------+-----------------------------------------------+
+| Configuration         | OK     | valid, live (https://api.tryoto.com)          |
+| Token exchange        | OK     | access token available                        |
+| API health            | OK     | HTTP 200 in 184 ms                            |
+| Webhook URL           | OK     | https://shop.test/tryoto/webhook/callback     |
+| Webhook authorization | OK     | Authorization header required                 |
+| Webhook registration  | OK     | registered with OTO                           |
++-----------------------+--------+-----------------------------------------------+
+All checks passed.
+```
+
+The command exits with `1` when a check fails (warnings don't), so it can gate a deployment:
+
+```bash
+php artisan tryoto:check --fresh        # also prove the refresh token still works
+php artisan tryoto:check --watch        # repeat every 60 seconds until stopped
+php artisan tryoto:check --watch --interval=300 --max-runs=12
+```
 
 ## Endpoint reference
 

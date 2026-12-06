@@ -4,6 +4,7 @@ namespace Siberfx\LaravelTryoto;
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Siberfx\LaravelTryoto\app\Console\Commands\TryotoCheckCommand;
 use Siberfx\LaravelTryoto\app\Events\TryotoWebhookReceived;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
 use Siberfx\LaravelTryoto\app\Listeners\SendWebhookNotification;
@@ -47,6 +48,8 @@ class TryotoServiceProvider extends ServiceProvider
         Event::listen(TryotoWebhookReceived::class, SendWebhookNotification::class);
 
         if ($this->app->runningInConsole()) {
+            $this->commands([TryotoCheckCommand::class]);
+
             $this->publishes([
                 __DIR__ . '/config/laravel-tryoto.php' => config_path('laravel-tryoto.php'),
             ], 'config');
