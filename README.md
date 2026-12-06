@@ -94,6 +94,18 @@ TRYOTO_REFRESH_TOKEN=your-live-refresh-token
 TRYOTO_SANDBOX=false
 ```
 
+The configuration is validated the first time `TryotoService` is resolved (not during boot, so
+`artisan`, `package:discover` and the webhook route keep working on machines without OTO
+credentials). A missing refresh token, a base URL that isn't `http(s)`, an invalid webhook URL or
+type, or `verify_signature` without a `secret_key` throws a `TryotoException` listing every problem:
+
+```text
+Invalid laravel-tryoto configuration:
+ - tryoto.live.token is empty: set TRYOTO_REFRESH_TOKEN.
+```
+
+Run `TryotoServiceProvider::configErrors()` to get the list without throwing.
+
 All options in `config/laravel-tryoto.php`:
 
 | Key                                | Env variable                       | Default                          | Description                                                                 |
