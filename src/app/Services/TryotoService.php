@@ -2,6 +2,7 @@
 
 namespace Siberfx\LaravelTryoto\app\Services;
 
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -218,6 +219,9 @@ class TryotoService
      * - Connection errors and 5xx responses are retried with exponential backoff and jitter
      *   (tryoto.retry). Non-idempotent POSTs are only retried when OTO can't have processed them
      *   (the connection was never established) unless the path is listed in retry.safe_post_paths.
+     * - 429 responses are retried for every method (OTO rejected the request without processing
+     *   it), waiting for Retry-After (seconds or an HTTP date) or the jittered backoff, capped at
+     *   retry.max_delay.
      * - Repeated failures open the circuit breaker (tryoto.circuit_breaker): further calls throw
      *   a TryotoException straight away until the cooldown has passed.
      *
@@ -281,6 +285,30 @@ class TryotoService
                 $this->renewRejectedToken($token);
 
                 continue;
+            }
+
+            if ($response->status() === 429) {
+                $delay = $this->retryAfterDelay($response) ?? $this->backoffDelay($attempt);
+                $retrying = $attempt < $maxAttempts;
+
+                $logger->warning($retrying ? 'rate limited by OTO (429), retrying' : 'rate limited by OTO (429), giving up', [
+                    'method' => $method,
+                    'path' => $path,
+                    'attempt' => $attempt,
+                    'retry_after' => $response->header('Retry-After') ?: null,
+                    'delay_ms' => $retrying ? $delay : null,
+                    'correlation_id' => $correlationId,
+                ]);
+
+                if ($retrying) {
+                    $this->pause($delay);
+                    $attempt++;
+
+                    continue;
+                }
+
+                // a rejected request says nothing about OTO's health: leave the circuit breaker alone
+                return $response;
             }
 
             if ($response->serverError() && $retrySafe && $attempt < $maxAttempts) {
@@ -428,6 +456,34 @@ class TryotoService
         $delay = (int) min($max, $base * (2 ** ($attempt - 1)));
 
         return $delay > 1 ? random_int(intdiv($delay, 2), $delay) : $delay;
+    }
+
+
+    /**
+     * The wait OTO asked for in Retry-After, in milliseconds and capped at retry.max_delay, or
+     * null when the header is missing or unreadable.
+     */
+    protected function retryAfterDelay(Response $response): ?int
+    {
+        $header = trim($response->header('Retry-After'));
+
+        if ($header === '') {
+            return null;
+        }
+
+        if (ctype_digit($header)) {
+            $milliseconds = (int) $header * 1000;
+        } else {
+            $timestamp = strtotime($header);
+
+            if ($timestamp === false) {
+                return null;
+            }
+
+            $milliseconds = max(0, ($timestamp - Carbon::now()->getTimestamp()) * 1000);
+        }
+
+        return min($milliseconds, max(0, (int) config('laravel-tryoto.tryoto.retry.max_delay', 5000)));
     }
 
 

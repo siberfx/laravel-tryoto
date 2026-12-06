@@ -120,9 +120,9 @@ All options in `config/laravel-tryoto.php`:
 | `tryoto.cache_encrypt`            | `TRYOTO_CACHE_ENCRYPT`             | `true`                           | Encrypt the cached access token with `APP_KEY`.                             |
 | `tryoto.timeout`                   | `TRYOTO_TIMEOUT`                   | `30`                             | HTTP timeout in seconds.                                                    |
 | `tryoto.throw_on_error`            | `TRYOTO_THROW_ON_ERROR`            | `false`                          | Throw `TryotoApiException` instead of returning OTO error bodies.           |
-| `tryoto.retry.attempts`             | `TRYOTO_RETRY_ATTEMPTS`            | `3`                              | Total tries per request for connection errors and 5xx. `1` disables retries. |
+| `tryoto.retry.attempts`             | `TRYOTO_RETRY_ATTEMPTS`            | `3`                              | Total tries per request for connection errors, 5xx and 429. `1` disables retries. |
 | `tryoto.retry.base_delay`           | —                                  | `200`                            | First backoff delay in ms, doubled on every attempt (with jitter).          |
-| `tryoto.retry.max_delay`            | —                                  | `5000`                           | Upper bound in ms for a single wait.                                        |
+| `tryoto.retry.max_delay`            | —                                  | `5000`                           | Upper bound in ms for a single wait, including `Retry-After`.               |
 | `tryoto.retry.safe_post_paths`      | —                                  | read-only endpoints              | POST paths that may be retried after a 5xx or a timeout.                    |
 | `tryoto.circuit_breaker.enabled`    | `TRYOTO_CIRCUIT_BREAKER`           | `true`                           | Fail fast after repeated failures.                                          |
 | `tryoto.circuit_breaker.threshold`  | —                                  | `5`                              | Consecutive failed calls that open the circuit.                             |
@@ -281,6 +281,12 @@ Every call goes through `request()`, which handles transient failures for you:
   when the endpoint is read-only (listed in `retry.safe_post_paths`, e.g. `orderStatus`,
   `checkDeliveryFee`) or when the connection was never established, so `createOrder()`,
   `createShipment()` and the like are never sent twice.
+- **Rate limits.** A `429 Too Many Requests` is retried for every method, because OTO rejected the
+  request without processing it. The package waits for the `Retry-After` header (seconds or an
+  HTTP date), or the jittered backoff when there is none, never longer than `retry.max_delay`.
+  Every rate limit is logged as a warning, and when attempts run out the `429` response is returned
+  (or thrown as `TryotoApiException` with `throw_on_error`). Rate limits don't count towards the
+  circuit breaker.
 - **Circuit breaker.** When `circuit_breaker.threshold` calls in a row fail (a connection error, or
   a `5xx` once retries are used up), the circuit opens for `cooldown` seconds. During that time
   every call throws `TryotoException` ("circuit breaker open") without contacting OTO, and the
