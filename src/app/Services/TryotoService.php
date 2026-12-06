@@ -187,14 +187,20 @@ class TryotoService
      * POST /rest/v2/refreshToken
      *
      * @return string the Authorization header value ("Bearer ...")
+     *
+     * @throws TryotoException when OTO rejects the refresh token or can't be reached
      */
     protected function exchangeRefreshToken(): string
     {
-        $response = Http::acceptJson()
-            ->timeout($this->timeout)
-            ->post($this->url . '/rest/v2/refreshToken', [
-                'refresh_token' => $this->_token,
-            ]);
+        try {
+            $response = Http::acceptJson()
+                ->timeout($this->timeout)
+                ->post($this->url . '/rest/v2/refreshToken', [
+                    'refresh_token' => $this->_token,
+                ]);
+        } catch (ConnectionException $exception) {
+            throw TryotoException::connectionFailed($exception, 'POST', '/rest/v2/refreshToken');
+        }
 
         if (!$response->successful() || !$response->json('access_token')) {
             throw TryotoException::authorizationFailed($response);
