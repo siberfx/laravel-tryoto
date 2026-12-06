@@ -30,7 +30,6 @@ trait ValidatesArguments
         }
     }
 
-
     /**
      * Require a non-empty list whose values are all non-empty scalars (order ids, skus, ...).
      *
@@ -53,7 +52,6 @@ trait ValidatesArguments
         }
     }
 
-
     /**
      * Require keys to be present in a request body with a non-empty value (0 and false are accepted).
      *
@@ -75,7 +73,6 @@ trait ValidatesArguments
         }
     }
 
-
     /**
      * Require a non-empty array (a request body or a list of items).
      *
@@ -89,7 +86,6 @@ trait ValidatesArguments
             throw new InvalidArgumentException("{$method}(): {$name} must not be empty.");
         }
     }
-
 
     /**
      * Require at least one of the given keys to be present with a non-empty value.
@@ -111,7 +107,6 @@ trait ValidatesArguments
 
         throw new InvalidArgumentException("{$method}(): one of " . implode(', ', $keys) . ' is required.');
     }
-
 
     /**
      * @throws InvalidArgumentException

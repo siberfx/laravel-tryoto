@@ -1,10 +1,12 @@
 <?php
 
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Siberfx\LaravelTryoto\app\Exceptions\TryotoException;
+use Siberfx\LaravelTryoto\app\Services\TryotoService;
 
 it('does not call the API when the service is resolved', function () {
     $this->fakeOto();
@@ -29,7 +31,7 @@ it('caches the access token between calls and instances', function () {
 
     $this->oto()->accountInfo();
     $this->oto()->healthCheck();
-    app()->forgetInstance(\Siberfx\LaravelTryoto\app\Services\TryotoService::class);
+    app()->forgetInstance(TryotoService::class);
     $this->oto()->accountInfo();
 
     Http::assertSentCount(4); // one token exchange + three API calls
@@ -140,7 +142,7 @@ describe('token cache encryption', function () {
         $this->fakeOto();
 
         $this->oto()->authorize();
-        app()->forgetInstance(\Siberfx\LaravelTryoto\app\Services\TryotoService::class);
+        app()->forgetInstance(TryotoService::class);
 
         expect($this->oto()->authorize())->toBe('Bearer access-token');
         Http::assertSentCount(1);
@@ -156,7 +158,7 @@ describe('token cache encryption', function () {
     })->with([
         'legacy plaintext token' => ['Bearer legacy-token'],
         'garbage' => ['not-a-token'],
-        'encrypted with another key' => [fn () => (new \Illuminate\Encryption\Encrypter(str_repeat('x', 32), 'aes-256-cbc'))->encryptString('Bearer other')],
+        'encrypted with another key' => [fn () => (new Encrypter(str_repeat('x', 32), 'aes-256-cbc'))->encryptString('Bearer other')],
     ]);
 
     it('can store the token in plaintext when disabled', function () {

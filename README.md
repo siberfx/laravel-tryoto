@@ -858,6 +858,9 @@ it('ships an order', function () {
 composer install
 composer test           # vendor/bin/pest
 composer test-coverage  # requires Xdebug or PCOV
+composer lint           # Pint, Laravel preset (composer format fixes the style)
+composer analyse        # PHPStan with Larastan, level 5, on src
+composer check          # lint + analyse + test, as run in CI
 ```
 
 ## Changelog

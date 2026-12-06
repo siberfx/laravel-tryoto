@@ -27,7 +27,6 @@ class TryOtoController
         return response()->json($service->setWebhook());
     }
 
-
     /**
      * Receives OTO webhook calls (orderStatus, shipmentError, newOrders, walletTransaction).
      *
@@ -82,7 +81,6 @@ class TryOtoController
 
         return response()->json(['success' => true]);
     }
-
 
     /**
      * The payload with its keys sorted at every level, so the same webhook always produces the

@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Contracts\Cache\Store;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -104,31 +105,74 @@ it('fetches a new token after a 401 when the cache still holds the rejected one'
 
 it('works with cache stores that do not support locks', function () {
     // a minimal store without LockProvider
-    $plain = new class implements \Illuminate\Contracts\Cache\Store
+    $plain = new class implements Store
     {
         private array $items = [];
 
-        public function get($key) { return $this->items[$key] ?? null; }
+        public function get($key)
+        {
+            return $this->items[$key] ?? null;
+        }
 
-        public function many(array $keys) { return array_map(fn ($key) => $this->get($key), array_combine($keys, $keys)); }
+        public function many(array $keys)
+        {
+            return array_map(fn ($key) => $this->get($key), array_combine($keys, $keys));
+        }
 
-        public function put($key, $value, $seconds) { $this->items[$key] = $value; return true; }
+        public function put($key, $value, $seconds)
+        {
+            $this->items[$key] = $value;
 
-        public function putMany(array $values, $seconds) { foreach ($values as $key => $value) { $this->put($key, $value, $seconds); } return true; }
+            return true;
+        }
 
-        public function increment($key, $value = 1) { return $this->items[$key] = ($this->items[$key] ?? 0) + $value; }
+        public function putMany(array $values, $seconds)
+        {
+            foreach ($values as $key => $value) {
+                $this->put($key, $value, $seconds);
+            }
 
-        public function decrement($key, $value = 1) { return $this->increment($key, -$value); }
+return true;
+        }
 
-        public function forever($key, $value) { return $this->put($key, $value, 0); }
+        public function increment($key, $value = 1)
+        {
+            return $this->items[$key] = ($this->items[$key] ?? 0) + $value;
+        }
 
-        public function touch($key, $seconds) { return isset($this->items[$key]); }
+        public function decrement($key, $value = 1)
+        {
+            return $this->increment($key, -$value);
+        }
 
-        public function forget($key) { unset($this->items[$key]); return true; }
+        public function forever($key, $value)
+        {
+            return $this->put($key, $value, 0);
+        }
 
-        public function flush() { $this->items = []; return true; }
+        public function touch($key, $seconds)
+        {
+            return isset($this->items[$key]);
+        }
 
-        public function getPrefix() { return ''; }
+        public function forget($key)
+        {
+            unset($this->items[$key]);
+
+            return true;
+        }
+
+        public function flush()
+        {
+            $this->items = [];
+
+            return true;
+        }
+
+        public function getPrefix()
+        {
+            return '';
+        }
     };
     Cache::extend('plain', fn () => Cache::repository($plain));
     config(['cache.stores.plain' => ['driver' => 'plain'], 'cache.default' => 'plain']);

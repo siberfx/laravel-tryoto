@@ -4,6 +4,7 @@ namespace Siberfx\LaravelTryoto\Tests;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Monolog\Handler\TestHandler;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Siberfx\LaravelTryoto\app\Services\TryotoService;
 use Siberfx\LaravelTryoto\TryotoServiceProvider;
@@ -27,9 +28,9 @@ abstract class TestCase extends Orchestra
 
     protected function defineEnvironment($app): void
     {
-        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
+        $app['config']->set('app.key', 'base64:' . base64_encode(str_repeat('k', 32)));
         $app['config']->set('cache.default', 'array');
-        $app['config']->set('logging.channels.tryoto_test', ['driver' => 'monolog', 'handler' => \Monolog\Handler\TestHandler::class]);
+        $app['config']->set('logging.channels.tryoto_test', ['driver' => 'monolog', 'handler' => TestHandler::class]);
         $app['config']->set('laravel-tryoto.tryoto.logging.channel', 'tryoto_test');
         $app['config']->set('laravel-tryoto.tryoto.sandbox', false);
         $app['config']->set('laravel-tryoto.tryoto.live.token', 'live-refresh-token');

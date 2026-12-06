@@ -1,0 +1,13 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    paths:
+        - src
+    tmpDir: build/phpstan
+    ignoreErrors:
+        # the package config file lives in src/config, which Larastan doesn't treat as a config directory
+        -
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: src/config/laravel-tryoto.php

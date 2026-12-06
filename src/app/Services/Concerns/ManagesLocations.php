@@ -21,7 +21,6 @@ trait ManagesLocations
         return $this->call('POST', '/rest/v2/checkCoverage', $parameters);
     }
 
-
     /**
      * POST /rest/v2/availableCities
      *
@@ -31,7 +30,6 @@ trait ManagesLocations
     {
         return $this->call('POST', '/rest/v2/availableCities', self::withoutEmpty(['limit' => $limit]));
     }
-
 
     /**
      * POST /rest/v2/availableTimeslots
@@ -45,7 +43,6 @@ trait ManagesLocations
 
         return $this->call('POST', '/rest/v2/availableTimeslots', $parameters);
     }
-
 
     /**
      * POST /rest/v2/getCities
@@ -64,7 +61,6 @@ trait ManagesLocations
         ]);
     }
 
-
     /**
      * POST /rest/v2/getDeliveryEstimation
      *
@@ -78,7 +74,6 @@ trait ManagesLocations
         return $this->call('POST', '/rest/v2/getDeliveryEstimation', $parameters);
     }
 
-
     /**
      * POST /rest/v2/aiEstimatedDeliveryDates
      *
@@ -91,7 +86,6 @@ trait ManagesLocations
 
         return $this->call('POST', '/rest/v2/aiEstimatedDeliveryDates', $parameters);
     }
-
 
     /**
      * POST /rest/v2/getNationalAddressFromShortCode — Saudi national address lookup.

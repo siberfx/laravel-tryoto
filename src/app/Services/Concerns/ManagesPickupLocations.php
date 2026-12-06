@@ -22,7 +22,6 @@ trait ManagesPickupLocations
         return $this->call('POST', '/rest/v2/createPickupLocation', $location);
     }
 
-
     /**
      * POST /rest/v2/updatePickupLocation — identified by "code".
      *
@@ -36,7 +35,6 @@ trait ManagesPickupLocations
         return $this->call('POST', '/rest/v2/updatePickupLocation', $location);
     }
 
-
     /**
      * GET /rest/v2/getPickupLocationList
      *
@@ -47,7 +45,6 @@ trait ManagesPickupLocations
     {
         return $this->call('GET', '/rest/v2/getPickupLocationList', query: $filters);
     }
-
 
     /**
      * POST /rest/v2/pickupLocationWorkingHours — add or update working hours.

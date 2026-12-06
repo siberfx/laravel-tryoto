@@ -20,7 +20,6 @@ trait ManagesShipments
         return $this->call('POST', '/rest/v2/checkOTODeliveryFee', $parameters);
     }
 
-
     /**
      * POST /rest/v2/checkDeliveryFee — prices using the delivery companies activated on your account.
      *
@@ -34,7 +33,6 @@ trait ManagesShipments
         return $this->call('POST', '/rest/v2/checkDeliveryFee', $parameters);
     }
 
-
     /**
      * POST /rest/v2/getDeliveryFee — delivery options and prices for an existing order.
      *
@@ -47,7 +45,6 @@ trait ManagesShipments
         return $this->call('POST', '/rest/v2/getDeliveryFee', ['orderId' => $orderId]);
     }
 
-
     /**
      * GET /rest/v2/getDeliveryOptions
      *
@@ -58,7 +55,6 @@ trait ManagesShipments
     {
         return $this->call('GET', '/rest/v2/getDeliveryOptions', query: $filters);
     }
-
 
     /**
      * POST /rest/v2/createShipment
@@ -77,7 +73,6 @@ trait ManagesShipments
         ], $extra));
     }
 
-
     /**
      * POST /rest/v2/cancelShipment
      *
@@ -93,7 +88,6 @@ trait ManagesShipments
         ]));
     }
 
-
     /**
      * GET /rest/v2/print/{orderId} — returns printAWBURL for the generated AWB.
      *
@@ -108,7 +102,6 @@ trait ManagesShipments
 
         return $this->call('GET', '/rest/v2/print/' . rawurlencode((string) $orderId), query: $query);
     }
-
 
     /**
      * POST /rest/v2/printLabel
@@ -128,7 +121,6 @@ trait ManagesShipments
         ]);
     }
 
-
     /**
      * POST /rest/v2/orderStatus — current status / tracking of an order.
      *
@@ -142,7 +134,6 @@ trait ManagesShipments
         return $this->call('POST', '/rest/v2/orderStatus', array_merge(['orderId' => $orderId], $extra));
     }
 
-
     /**
      * POST /rest/v2/orderHistory
      *
@@ -155,7 +146,6 @@ trait ManagesShipments
 
         return $this->call('POST', '/rest/v2/orderHistory', ['orderIds' => array_values($orderIds)]);
     }
-
 
     /**
      * POST /rest/v2/trackShipment

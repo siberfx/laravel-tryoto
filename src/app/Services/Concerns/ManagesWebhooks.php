@@ -23,7 +23,6 @@ trait ManagesWebhooks
         return $this->call('POST', '/rest/v2/webhook', array_merge($this->webhookDefaults(), $overrides));
     }
 
-
     /**
      * GET /rest/v2/webhook — list registered webhooks, optionally a single one by id.
      *
@@ -33,7 +32,6 @@ trait ManagesWebhooks
     {
         return $this->call('GET', '/rest/v2/webhook', query: ['id' => $id]);
     }
-
 
     /**
      * PUT /rest/v2/webhook — method and url are required by OTO, so they default from config too.
@@ -52,7 +50,6 @@ trait ManagesWebhooks
         ));
     }
 
-
     /**
      * DELETE /rest/v2/webhook?id={id}
      *
@@ -64,7 +61,6 @@ trait ManagesWebhooks
 
         return $this->call('DELETE', '/rest/v2/webhook', query: ['id' => $id]);
     }
-
 
     /**
      * Check an incoming payload's signature: OTO signs "orderId:status:timestamp" with
@@ -93,7 +89,6 @@ trait ManagesWebhooks
 
         return hash_equals(base64_encode(hash_hmac('sha256', $message, $secretKey, true)), $signature);
     }
-
 
     /**
      * @return array{method: string, url: string, orderPrefix: string, timestampFormat: string, secretKey: string, authorizationKey: string, webhookType: string}

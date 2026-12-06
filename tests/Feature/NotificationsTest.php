@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -165,11 +166,12 @@ describe('delivery', function () {
         $this->postJson('/tryoto/webhook/callback', orderStatusPayload())->assertOk();
 
         expect(chatRequests())->toHaveCount(2);
-        Exceptions::assertReported(\Illuminate\Http\Client\RequestException::class);
+        Exceptions::assertReported(RequestException::class);
     });
 
     it('supports custom channels', function () {
-        $channel = new class implements NotificationChannel {
+        $channel = new class implements NotificationChannel
+        {
             public array $messages = [];
 
             public function isConfigured(): bool

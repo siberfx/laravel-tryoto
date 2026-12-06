@@ -20,7 +20,6 @@ trait ManagesReturns
         return $this->call('POST', '/rest/v2/createReturnShipment', $parameters);
     }
 
-
     /**
      * POST /rest/v2/getReturnLink
      *
@@ -33,7 +32,6 @@ trait ManagesReturns
         return $this->call('POST', '/rest/v2/getReturnLink', ['orderId' => $orderId]);
     }
 
-
     /**
      * POST /rest/v2/getReturnDetails
      *
@@ -45,7 +43,6 @@ trait ManagesReturns
 
         return $this->call('POST', '/rest/v2/getReturnDetails', ['orderId' => $orderId]);
     }
-
 
     /**
      * POST /rest/v2/triggerReturnSms

@@ -22,7 +22,6 @@ trait ManagesProducts
         return $this->call('POST', '/rest/v2/createProduct', $product);
     }
 
-
     /**
      * POST /rest/v2/productList
      *
@@ -36,7 +35,6 @@ trait ManagesProducts
         ]);
     }
 
-
     /**
      * POST /rest/v2/addBox — dimensions in cm.
      *
@@ -48,7 +46,6 @@ trait ManagesProducts
 
         return $this->call('POST', '/rest/v2/addBox', compact('name', 'length', 'width', 'height'));
     }
-
 
     /**
      * POST /rest/v2/updateBox — the box is identified by name.
@@ -62,7 +59,6 @@ trait ManagesProducts
         return $this->call('POST', '/rest/v2/updateBox', compact('name', 'length', 'width', 'height'));
     }
 
-
     /**
      * GET /rest/v2/getBox — all boxes, or a single one by name.
      *
@@ -72,7 +68,6 @@ trait ManagesProducts
     {
         return $this->call('GET', '/rest/v2/getBox', query: ['name' => $name]);
     }
-
 
     private static function validateBox(string $name, int|float $length, int|float $width, int|float $height, string $method): void
     {

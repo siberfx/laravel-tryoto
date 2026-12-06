@@ -8,3 +8,5 @@
 /.gitignore         export-ignore
 /phpunit.xml        export-ignore
 /CONTRIBUTING.md    export-ignore
+/phpstan.neon.dist  export-ignore
+/pint.json          export-ignore

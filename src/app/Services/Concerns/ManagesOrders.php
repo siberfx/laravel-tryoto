@@ -20,7 +20,6 @@ trait ManagesOrders
         return $this->callObject('GET', '/rest/v2/orders', query: $query);
     }
 
-
     /**
      * GET /rest/v2/orderDetails
      *
@@ -32,7 +31,6 @@ trait ManagesOrders
 
         return $this->callObject('GET', '/rest/v2/orderDetails', query: ['orderId' => $orderId]);
     }
-
 
     /**
      * POST /rest/v2/createOrder
@@ -47,7 +45,6 @@ trait ManagesOrders
         return $this->call('POST', '/rest/v2/createOrder', $body);
     }
 
-
     /**
      * POST /rest/v2/updateOrder
      *
@@ -61,7 +58,6 @@ trait ManagesOrders
         return $this->call('POST', '/rest/v2/updateOrder', $body);
     }
 
-
     /**
      * POST /rest/v2/cancelOrder
      *
@@ -73,7 +69,6 @@ trait ManagesOrders
 
         return $this->call('POST', '/rest/v2/cancelOrder', ['orderId' => $orderId]);
     }
-
 
     /**
      * POST /rest/v2/holdOrder
@@ -91,7 +86,6 @@ trait ManagesOrders
         ]);
     }
 
-
     /**
      * POST /rest/v2/unHoldOrder
      *
@@ -103,7 +97,6 @@ trait ManagesOrders
 
         return $this->call('POST', '/rest/v2/unHoldOrder', ['orderId' => $orderId]);
     }
-
 
     /**
      * POST /rest/v2/updateOrderStatus
@@ -124,7 +117,6 @@ trait ManagesOrders
         ]));
     }
 
-
     /**
      * POST /rest/v2/checkOrderAvailability
      *
@@ -140,7 +132,6 @@ trait ManagesOrders
             'ruleIds' => $ruleIds ?: null,
         ]));
     }
-
 
     /**
      * GET /rest/v2/orders/{orderId}/customer-notifications

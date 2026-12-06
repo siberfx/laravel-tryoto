@@ -70,7 +70,6 @@ class TryotoService
         $this->encryptCache = (bool) config('laravel-tryoto.tryoto.cache_encrypt', true);
     }
 
-
     /**
      * Exchange the refresh token for an access token (valid 1 hour) and cache it.
      *
@@ -105,7 +104,6 @@ class TryotoService
         return $this->accessToken = $this->withTokenLock(fn () => $this->cachedToken() ?? $this->exchangeAndStore());
     }
 
-
     /**
      * Replace a token OTO rejected with a 401.
      *
@@ -124,7 +122,6 @@ class TryotoService
             return $cached !== null && $cached !== $rejected ? $cached : $this->exchangeAndStore();
         });
     }
-
 
     /**
      * @param  Closure(): string  $callback
@@ -145,7 +142,6 @@ class TryotoService
         }
     }
 
-
     protected function exchangeAndStore(): string
     {
         $token = $this->exchangeRefreshToken();
@@ -153,7 +149,6 @@ class TryotoService
 
         return $token;
     }
-
 
     /**
      * The token from the cache, or null when there is none or it can't be read: a legacy
@@ -179,7 +174,6 @@ class TryotoService
         return str_starts_with($value, 'Bearer ') ? $value : null;
     }
 
-
     protected function storeToken(string $token): void
     {
         Cache::put(
@@ -188,7 +182,6 @@ class TryotoService
             now()->addMinutes($this->cacheTime),
         );
     }
-
 
     /**
      * POST /rest/v2/refreshToken
@@ -209,7 +202,6 @@ class TryotoService
 
         return 'Bearer ' . $response->json('access_token');
     }
-
 
     /**
      * Send an authenticated request to any OTO endpoint.
@@ -330,7 +322,6 @@ class TryotoService
         }
     }
 
-
     /**
      * Same as request(), returning the decoded JSON body as an array (null when the body is
      * not JSON).
@@ -355,7 +346,6 @@ class TryotoService
         return is_array($json) ? $json : null;
     }
 
-
     /**
      * Same as call(), decoding JSON objects as stdClass (used by listOrders() and orderDetail()).
      *
@@ -376,7 +366,6 @@ class TryotoService
         return is_object($decoded) || is_array($decoded) ? $decoded : null;
     }
 
-
     /**
      * @throws TryotoApiException when throw_on_error is on and the call did not succeed
      */
@@ -396,7 +385,6 @@ class TryotoService
         }
     }
 
-
     protected function http(?string $token = null, ?string $correlationId = null, ?int $timeout = null): PendingRequest
     {
         return Http::acceptJson()
@@ -406,7 +394,6 @@ class TryotoService
                 'X-Correlation-ID' => $correlationId,
             ]));
     }
-
 
     /**
      * HTTP timeout in seconds for a path: the explicit override, else the longest matching
@@ -432,7 +419,6 @@ class TryotoService
         return $match[1] ?? $this->timeout;
     }
 
-
     public function circuitBreaker(): CircuitBreaker
     {
         $config = (array) config('laravel-tryoto.tryoto.circuit_breaker', []);
@@ -444,7 +430,6 @@ class TryotoService
             (bool) ($config['enabled'] ?? true),
         );
     }
-
 
     /**
      * GET, PUT, DELETE, ... are idempotent. POSTs are only when the path is a known read-only
@@ -461,7 +446,6 @@ class TryotoService
         return in_array($path, $safePaths, true);
     }
 
-
     /**
      * cURL couldn't resolve the host or open the connection, so the request never reached OTO
      * and it is safe to retry whatever the method.
@@ -470,7 +454,6 @@ class TryotoService
     {
         return (bool) preg_match('/cURL error (6|7):/', $exception->getMessage());
     }
-
 
     /**
      * Exponential backoff with full jitter, in milliseconds: a random delay between half and
@@ -485,7 +468,6 @@ class TryotoService
 
         return $delay > 1 ? random_int(intdiv($delay, 2), $delay) : $delay;
     }
-
 
     /**
      * The wait OTO asked for in Retry-After, in milliseconds and capped at retry.max_delay, or
@@ -514,14 +496,12 @@ class TryotoService
         return min($milliseconds, max(0, (int) config('laravel-tryoto.tryoto.retry.max_delay', 5000)));
     }
 
-
     protected function pause(int $milliseconds): void
     {
         if ($milliseconds > 0) {
             Sleep::for($milliseconds)->milliseconds();
         }
     }
-
 
     protected function recordFailure(CircuitBreaker $breaker, RequestLogger $logger, string $method, string $path): void
     {
@@ -535,12 +515,10 @@ class TryotoService
         }
     }
 
-
     protected static function elapsedMs(int|float $started): float
     {
         return (hrtime(true) - $started) / 1e6;
     }
-
 
     /**
      * Drop null and empty-string values (optional parameters that were not given).

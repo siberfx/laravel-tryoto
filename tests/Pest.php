@@ -3,6 +3,7 @@
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Monolog\Handler\TestHandler;
 use Siberfx\LaravelTryoto\Tests\TestCase;
 
 uses(TestCase::class)->in(__DIR__);
@@ -48,7 +49,7 @@ function jsonBody(Request $request): array
  */
 function tryotoLogs(?string $contains = null): array
 {
-    /** @var \Monolog\Handler\TestHandler $handler */
+    /** @var TestHandler $handler */
     $handler = Log::channel('tryoto_test')->getLogger()->getHandlers()[0];
 
     return collect($handler->getRecords())

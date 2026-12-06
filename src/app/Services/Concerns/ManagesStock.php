@@ -20,7 +20,6 @@ trait ManagesStock
         return $this->call('POST', '/rest/v2/updateStockQuantity', $parameters);
     }
 
-
     /**
      * GET /rest/v2/checkInventoryStock — stock per location.
      *
@@ -33,7 +32,6 @@ trait ManagesStock
 
         return $this->call('GET', '/rest/v2/checkInventoryStock', query: ['sku' => implode(',', (array) $skus)]);
     }
-
 
     /**
      * GET /rest/v2/checkGlobalStock — total stock across all locations.
@@ -48,7 +46,6 @@ trait ManagesStock
         return $this->call('GET', '/rest/v2/checkGlobalStock', query: ['sku' => implode(',', (array) $skus)]);
     }
 
-
     /**
      * POST /rest/v2/createInventoryOrder — inbound/outbound inventory movement.
      *
@@ -62,7 +59,6 @@ trait ManagesStock
 
         return $this->call('POST', '/rest/v2/createInventoryOrder', $parameters);
     }
-
 
     /**
      * POST /rest/v2/updatePackingStatus
@@ -80,7 +76,6 @@ trait ManagesStock
         ]);
     }
 
-
     /**
      * POST /rest/v2/getPackingOrders — orders ready for packing in a warehouse.
      *
@@ -92,7 +87,6 @@ trait ManagesStock
 
         return $this->call('POST', '/rest/v2/getPackingOrders', ['warehouseCode' => $warehouseCode]);
     }
-
 
     /**
      * POST /rest/v2/availableStoresForPickup
@@ -109,7 +103,6 @@ trait ManagesStock
             'selectedCity' => $selectedCity,
         ]));
     }
-
 
     /**
      * POST /rest/v2/availableCitiesForPickup

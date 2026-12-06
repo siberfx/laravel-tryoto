@@ -75,7 +75,6 @@ class TryotoServiceProvider extends ServiceProvider
         }
     }
 
-
     /**
      * Every problem with the package configuration, as human readable messages.
      *
@@ -131,14 +130,12 @@ class TryotoServiceProvider extends ServiceProvider
         return $errors;
     }
 
-
     protected static function isHttpUrl(mixed $url): bool
     {
         return is_string($url)
             && filter_var($url, FILTER_VALIDATE_URL) !== false
             && in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true);
     }
-
 
     /**
      * Load the package routes, preferring an app-level override if present.

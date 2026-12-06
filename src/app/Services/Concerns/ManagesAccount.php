@@ -17,7 +17,6 @@ trait ManagesAccount
         return $this->call('GET', '/rest/v2/healthCheck');
     }
 
-
     /**
      * GET /rest/v2/accountInfo
      *
@@ -27,7 +26,6 @@ trait ManagesAccount
     {
         return $this->call('GET', '/rest/v2/accountInfo');
     }
-
 
     /**
      * POST /rest/v2/buyCredit — returns a payment link for the requested amount.
@@ -41,7 +39,6 @@ trait ManagesAccount
         return $this->call('POST', '/rest/v2/buyCredit', ['amount' => $amount]);
     }
 
-
     /**
      * POST /rest/v2/requestMobileVerification
      *
@@ -53,7 +50,6 @@ trait ManagesAccount
 
         return $this->call('POST', '/rest/v2/requestMobileVerification', ['phone' => $phone]);
     }
-
 
     /**
      * POST /rest/v2/verifyMobileNumber
@@ -74,7 +70,6 @@ trait ManagesAccount
         ]);
     }
 
-
     /**
      * POST /rest/v2/getShippingPriceTransactionsList
      *
@@ -88,7 +83,6 @@ trait ManagesAccount
         return $this->call('POST', '/rest/v2/getShippingPriceTransactionsList', $parameters);
     }
 
-
     /**
      * GET /rest/v2/creditTransactions
      *
@@ -100,7 +94,6 @@ trait ManagesAccount
         return $this->call('GET', '/rest/v2/creditTransactions', query: $filters);
     }
 
-
     /**
      * GET /rest/v2/shipmentTransactions
      *
@@ -111,7 +104,6 @@ trait ManagesAccount
     {
         return $this->call('GET', '/rest/v2/shipmentTransactions', query: $filters);
     }
-
 
     /**
      * GET /rest/v2/codTransactions — COD wallet balance and movements.

@@ -4,8 +4,8 @@ namespace Siberfx\LaravelTryoto\app\Notifications;
 
 use Siberfx\LaravelTryoto\app\Events\TryotoWebhookReceived;
 use Siberfx\LaravelTryoto\app\Jobs\SendTryotoNotification;
-use Siberfx\LaravelTryoto\app\Notifications\Channels\NotificationChannel;
 use Siberfx\LaravelTryoto\app\Notifications\Channels\MailChannel;
+use Siberfx\LaravelTryoto\app\Notifications\Channels\NotificationChannel;
 use Siberfx\LaravelTryoto\app\Notifications\Channels\SlackChannel;
 use Siberfx\LaravelTryoto\app\Notifications\Channels\TelegramChannel;
 use Throwable;
