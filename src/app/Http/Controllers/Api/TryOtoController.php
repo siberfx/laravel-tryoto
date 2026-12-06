@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Siberfx\LaravelTryoto\app\Events\TryotoWebhookReceived;
 use Siberfx\LaravelTryoto\app\Services\TryotoService;
+use Siberfx\LaravelTryoto\app\Support\RequestLogger;
 use Throwable;
 
 /**
@@ -50,8 +51,9 @@ class TryOtoController
             }
         }
 
-        if (!empty($config['verify_signature'])
-            && !TryotoService::verifyWebhookSignature($payload, (string) ($config['secret_key'] ?? ''))) {
+        if (empty($config['verify_signature'])) {
+            self::warnAboutUnverifiedWebhooks();
+        } elseif (!TryotoService::verifyWebhookSignature($payload, (string) ($config['secret_key'] ?? ''))) {
             return response()->json(['success' => false, 'message' => 'Invalid signature'], 401);
         }
 
@@ -80,6 +82,22 @@ class TryOtoController
         }
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * In production, log (at most once a day) that webhook signatures are not being checked:
+     * anyone who knows the callback URL could then fake order updates.
+     */
+    protected static function warnAboutUnverifiedWebhooks(): void
+    {
+        if (!app()->isProduction() || !Cache::add('tryoto_webhook_unverified_warning', true, Carbon::now()->addDay())) {
+            return;
+        }
+
+        RequestLogger::fromConfig()->warning(
+            'webhook signature verification is off in production: set TRYOTO_WEBHOOK_SECRET and TRYOTO_WEBHOOK_VERIFY_SIGNATURE=true',
+            ['authorization_key_set' => trim((string) config('laravel-tryoto.tryoto.webhook.authorization_key', '')) !== ''],
+        );
     }
 
     /**

@@ -156,6 +156,17 @@ class TryotoCheckCommand extends Command
             ? ['Webhook authorization', self::WARN, 'TRYOTO_WEBHOOK_AUTHORIZATION_KEY is empty: the callback accepts calls from anyone']
             : ['Webhook authorization', self::OK, 'Authorization header required'];
 
+        $results[] = match (true) {
+            !filter_var($webhook['verify_signature'] ?? false, FILTER_VALIDATE_BOOLEAN) => [
+                'Webhook signature',
+                self::WARN,
+                (app()->isProduction() ? 'verification is off IN PRODUCTION' : 'verification is off')
+                    . ': set TRYOTO_WEBHOOK_SECRET and TRYOTO_WEBHOOK_VERIFY_SIGNATURE=true',
+            ],
+            trim((string) ($webhook['secret_key'] ?? '')) === '' => ['Webhook signature', self::FAIL, 'verification is on but TRYOTO_WEBHOOK_SECRET is empty'],
+            default => ['Webhook signature', self::OK, 'HmacSHA256 signatures verified'],
+        };
+
         if ($service !== null && $url !== null) {
             $results[] = $this->registrationCheck($service, $url);
         }

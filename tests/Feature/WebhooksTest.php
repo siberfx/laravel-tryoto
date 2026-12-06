@@ -250,3 +250,41 @@ it('releases the idempotency key when a listener fails, so OTO\'s retry is proce
 
     expect($calls)->toBe(2);
 });
+
+describe('production warning', function () {
+    beforeEach(fn () => Event::fake([TryotoWebhookReceived::class]));
+
+    it('warns once a day when signatures are not verified in production', function () {
+        $this->app['env'] = 'production';
+
+        $this->postJson('/tryoto/webhook/callback', signedPayload(overrides: ['status' => 'a']))->assertOk();
+        $this->postJson('/tryoto/webhook/callback', signedPayload(overrides: ['status' => 'b']))->assertOk();
+
+        $warnings = tryotoLogs('signature verification is off in production');
+        expect($warnings)->toHaveCount(1)
+            ->and($warnings[0]['level'])->toBe('warning');
+
+        $this->travel(25)->hours();
+        $this->postJson('/tryoto/webhook/callback', signedPayload(overrides: ['status' => 'c']));
+
+        expect(tryotoLogs('signature verification is off in production'))->toHaveCount(2);
+    });
+
+    it('stays quiet outside production', function () {
+        $this->postJson('/tryoto/webhook/callback', signedPayload())->assertOk();
+
+        expect(tryotoLogs('signature verification'))->toBe([]);
+    });
+
+    it('stays quiet when verification is on', function () {
+        $this->app['env'] = 'production';
+        config([
+            'laravel-tryoto.tryoto.webhook.secret_key' => 'secret',
+            'laravel-tryoto.tryoto.webhook.verify_signature' => true,
+        ]);
+
+        $this->postJson('/tryoto/webhook/callback', signedPayload('secret'))->assertOk();
+
+        expect(tryotoLogs('signature verification'))->toBe([]);
+    });
+});

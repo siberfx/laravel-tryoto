@@ -27,8 +27,9 @@ unless you prefer otherwise.
 ## Hardening tips
 
 - Set `TRYOTO_WEBHOOK_AUTHORIZATION_KEY` so the callback route rejects calls that don't come from OTO.
-- Set `TRYOTO_WEBHOOK_SECRET` and enable `TRYOTO_WEBHOOK_VERIFY_SIGNATURE` once you have confirmed
-  that OTO's signatures validate for your account.
+- Set `TRYOTO_WEBHOOK_SECRET` and enable `TRYOTO_WEBHOOK_VERIFY_SIGNATURE`, then re-register the
+  webhook so OTO signs with that key. While verification is off in production the callback logs a
+  daily warning and `php artisan tryoto:check` flags it.
 - Keep `GET /tryoto/set-webhook` behind its middleware (`web`, `auth`, `can:manage-tryoto-webhooks`
   by default) and only grant the gate to administrators, or disable the route with
   `TRYOTO_SET_WEBHOOK_ROUTE=false`.

@@ -20,6 +20,7 @@ and webhooks.
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Configuration](#configuration)
+- [Securing webhooks](#securing-webhooks)
 - [Quick start](#quick-start)
 - [Authentication](#authentication)
 - [Retries and circuit breaker](#retries-and-circuit-breaker)
@@ -169,6 +170,40 @@ Notification options (`tryoto.notifications.*`). Everything defaults to `null`, 
 | `notifications.mail.from_address`       | `TRYOTO_MAIL_FROM_ADDRESS`               | `null`                     | Sender address. `null` uses `mail.from.address`.                          |
 | `notifications.mail.from_name`          | `TRYOTO_MAIL_FROM_NAME`                  | `null`                     | Sender name. `null` uses `mail.from.name`.                                |
 | `notifications.mail.subject_prefix`     | `TRYOTO_MAIL_SUBJECT_PREFIX`             | `[OTO]`                    | Prepended to the subject, which is the message title.                     |
+
+## Securing webhooks
+
+> [!IMPORTANT]
+> The webhook callback is a public URL. Until you lock it down, anyone who knows it can send fake
+> order updates ("delivered", "returned", ...) to your app. Do both steps below before going live.
+
+**1. Require the authorization key.** OTO sends it in the `Authorization` header of every call.
+Calls without it get `401`:
+
+```dotenv
+TRYOTO_WEBHOOK_AUTHORIZATION_KEY=a-long-random-string
+```
+
+**2. Verify the payload signature.** OTO signs each payload with HmacSHA256 using your secret key:
+
+```dotenv
+TRYOTO_WEBHOOK_SECRET=another-long-random-string
+TRYOTO_WEBHOOK_VERIFY_SIGNATURE=true
+```
+
+Both keys are sent to OTO when you register the webhook, so run `$oto->setWebhook()` (or
+`updateWebhook()`) again after changing them.
+
+`verify_signature` stays off by default because the keys only take effect once the webhook is
+registered with them. While it is off in production:
+
+- the callback logs a warning (once a day) on the package log channel;
+- `php artisan tryoto:check` reports it as a warning;
+- turning it on without a `secret_key` is a configuration error, so you can't end up rejecting
+  every call by accident.
+
+Also keep the `set-webhook` route behind its middleware (see [The `set-webhook` route](#the-set-webhook-route))
+and serve the callback over HTTPS.
 
 ## Quick start
 

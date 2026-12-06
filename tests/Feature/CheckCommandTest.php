@@ -9,6 +9,8 @@ beforeEach(function () {
     config([
         'laravel-tryoto.tryoto.webhook.url' => 'https://shop.test/tryoto/webhook/callback',
         'laravel-tryoto.tryoto.webhook.authorization_key' => 'auth-key',
+        'laravel-tryoto.tryoto.webhook.secret_key' => 'secret',
+        'laravel-tryoto.tryoto.webhook.verify_signature' => true,
         'laravel-tryoto.tryoto.retry.attempts' => 1,
     ]);
 });
@@ -72,6 +74,7 @@ it('warns about webhook settings without failing', function () {
     config([
         'laravel-tryoto.tryoto.webhook.url' => 'http://shop.test/oto',
         'laravel-tryoto.tryoto.webhook.authorization_key' => null,
+        'laravel-tryoto.tryoto.webhook.verify_signature' => false,
     ]);
     fakeHealthyOto(['*/rest/v2/webhook' => Http::response(['webhooks' => []])]);
 
@@ -79,7 +82,8 @@ it('warns about webhook settings without failing', function () {
         ->expectsOutputToContain('is not HTTPS')
         ->expectsOutputToContain('the callback accepts calls from anyone')
         ->expectsOutputToContain('is not registered with OTO')
-        ->expectsOutputToContain('All checks passed with 3 warning(s).')
+        ->expectsOutputToContain('verification is off: set TRYOTO_WEBHOOK_SECRET')
+        ->expectsOutputToContain('All checks passed with 4 warning(s).')
         ->assertExitCode(0);
 });
 
@@ -108,4 +112,18 @@ it('returns the result of the last run in watch mode', function () {
     fakeHealthyOto(['*/rest/v2/healthCheck' => Http::sequence()->push(['ok' => true])->push([], 500)]);
 
     $this->artisan('tryoto:check --watch --max-runs=2')->assertExitCode(1);
+});
+
+it('confirms signature verification when it is on', function () {
+    fakeHealthyOto();
+
+    $this->artisan('tryoto:check')->expectsOutputToContain('HmacSHA256 signatures verified')->assertExitCode(0);
+});
+
+it('flags unverified webhooks louder in production', function () {
+    config(['laravel-tryoto.tryoto.webhook.verify_signature' => false]);
+    $this->app['env'] = 'production';
+    fakeHealthyOto();
+
+    $this->artisan('tryoto:check')->expectsOutputToContain('verification is off IN PRODUCTION')->assertExitCode(0);
 });
