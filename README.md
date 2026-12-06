@@ -104,6 +104,9 @@ All options in `config/laravel-tryoto.php`:
 | `tryoto.cache_name`                | —                                  | `oto_api_token`                  | Cache key for the access token (`_sandbox` is appended in sandbox mode).    |
 | `tryoto.cache_time`                | —                                  | `58`                             | Minutes to cache the access token (OTO tokens are valid for 60).            |
 | `tryoto.timeout`                   | `TRYOTO_TIMEOUT`                   | `30`                             | HTTP timeout in seconds.                                                    |
+| `tryoto.routes.set_webhook.enabled`    | `TRYOTO_SET_WEBHOOK_ROUTE`     | `true`                           | Register `GET /tryoto/set-webhook`. `false` removes the route.                |
+| `tryoto.routes.set_webhook.middleware` | —                              | `['web', 'auth', 'can:manage-tryoto-webhooks']` | Middleware protecting the set-webhook route.                   |
+| `tryoto.routes.callback.middleware`    | —                              | `[]`                             | Extra middleware for the webhook callback, e.g. `['throttle:120,1']`.         |
 | `tryoto.webhook.url`               | `TRYOTO_WEBHOOK_URL`               | `route('tryoto.callback')`       | URL registered by `setWebhook()`.                                           |
 | `tryoto.webhook.type`              | `TRYOTO_WEBHOOK_TYPE`              | `orderStatus`                    | `orderStatus`, `shipmentError`, `newOrders` or `walletTransaction`.         |
 | `tryoto.webhook.authorization_key` | `TRYOTO_WEBHOOK_AUTHORIZATION_KEY` |                                  | Sent to OTO on registration; required on incoming calls when set.           |
@@ -336,9 +339,29 @@ $oto->deleteWebhook(59);
 OTO allows up to 10 webhooks per account and supports four types: `orderStatus`, `shipmentError`,
 `newOrders` and `walletTransaction`.
 
+### The `set-webhook` route
+
+The package exposes `GET /tryoto/set-webhook` (route `tryoto.set-webhook`), which calls
+`setWebhook()` with your config. It is protected by the middleware in
+`tryoto.routes.set_webhook.middleware`, by default `web`, `auth` and `can:manage-tryoto-webhooks`.
+Laravel denies abilities that aren't defined, so nobody can use the route until you define the gate:
+
+```php
+// AppServiceProvider::boot()
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('manage-tryoto-webhooks', fn ($user) => $user->is_admin);
+```
+
+Change the middleware in the published config (for example `['api', 'auth:sanctum', 'can:manage-tryoto-webhooks']`),
+or remove the route entirely if you register webhooks from code:
+
+```dotenv
+TRYOTO_SET_WEBHOOK_ROUTE=false
+```
+
 > [!WARNING]
-> The package exposes `GET /tryoto/set-webhook` (route `tryoto.set-webhook`) for quick setup. It has
-> no middleware, so publish the routes file (`--tag=routes`) and protect or remove it in production.
+> Never remove the middleware from this route. Anyone who can call it can re-point your OTO webhook.
 
 ### Receiving
 

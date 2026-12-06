@@ -37,9 +37,3 @@ it('fills product defaults and computes row totals', function () {
         'image' => '',
     ]]);
 });
-
-it('exposes a set-webhook route', function () {
-    $this->fakeOto(['success' => true, 'id' => '1']);
-
-    $this->get('/tryoto/set-webhook')->assertOk()->assertJson(['success' => true]);
-});

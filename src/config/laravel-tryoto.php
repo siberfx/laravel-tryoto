@@ -16,6 +16,19 @@ return [
             'token' => env('TRYOTO_REFRESH_TOKEN'),
         ],
 
+        // Package routes. GET /tryoto/set-webhook registers (or re-points) the OTO webhook, so it must
+        // never be reachable by the public: by default it needs an authenticated user who passes the
+        // "manage-tryoto-webhooks" gate (define it in your app, e.g. in AppServiceProvider::boot()).
+        'routes' => [
+            'set_webhook' => [
+                'enabled' => env('TRYOTO_SET_WEBHOOK_ROUTE', true), // false removes the route entirely
+                'middleware' => ['web', 'auth', 'can:manage-tryoto-webhooks'],
+            ],
+            'callback' => [
+                'middleware' => [], // e.g. ['throttle:120,1']; do not add "web" (CSRF would reject OTO)
+            ],
+        ],
+
         // used by setWebhook()/updateWebhook() and to validate incoming webhook calls
         'webhook' => [
             'url' => env('TRYOTO_WEBHOOK_URL'), // defaults to the package's tryoto.callback route

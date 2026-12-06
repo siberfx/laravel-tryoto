@@ -18,6 +18,7 @@ abstract class TestCase extends Orchestra
 
     protected function defineEnvironment($app): void
     {
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
         $app['config']->set('cache.default', 'array');
         $app['config']->set('laravel-tryoto.tryoto.sandbox', false);
         $app['config']->set('laravel-tryoto.tryoto.live.token', 'live-refresh-token');

@@ -29,8 +29,9 @@ unless you prefer otherwise.
 - Set `TRYOTO_WEBHOOK_AUTHORIZATION_KEY` so the callback route rejects calls that don't come from OTO.
 - Set `TRYOTO_WEBHOOK_SECRET` and enable `TRYOTO_WEBHOOK_VERIFY_SIGNATURE` once you have confirmed
   that OTO's signatures validate for your account.
-- Guard or remove the `GET /tryoto/set-webhook` route in production (publish the routes with
-  `--tag=routes`).
+- Keep `GET /tryoto/set-webhook` behind its middleware (`web`, `auth`, `can:manage-tryoto-webhooks`
+  by default) and only grant the gate to administrators, or disable the route with
+  `TRYOTO_SET_WEBHOOK_ROUTE=false`.
 - Keep every credential in `.env` and never commit it. That covers the OTO refresh tokens, the
   Slack webhook URL, the Telegram bot token and the webhook keys.
 - Notifications include customer and order details (names, cities, tracking numbers). Only send
