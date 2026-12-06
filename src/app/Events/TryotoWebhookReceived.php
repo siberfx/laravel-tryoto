@@ -17,7 +17,7 @@ class TryotoWebhookReceived
     public const string WALLET_TRANSACTION = 'walletTransaction';
 
     /**
-     * @param  array  $payload  the raw webhook body (orderId, status, trackingNumber, ...)
+     * @param  array<string, mixed>  $payload  the raw webhook body (orderId, status, trackingNumber, ...)
      */
     public function __construct(public array $payload)
     {
@@ -31,6 +31,9 @@ class TryotoWebhookReceived
         return self::detectType($this->payload);
     }
 
+    /**
+     * @param  array<string, mixed>  $payload
+     */
     public static function detectType(array $payload): string
     {
         return match (true) {

@@ -282,7 +282,7 @@ class TryotoService
         $response = $this->request($method, $path, $data, $query);
         $this->ensureSuccessful($response, $method, $path);
 
-        $decoded = $response->object();
+        $decoded = json_decode($response->body(), false);
 
         return is_object($decoded) || is_array($decoded) ? $decoded : null;
     }
@@ -400,6 +400,14 @@ class TryotoService
     }
 
 
+    /**
+     * Drop null and empty-string values (optional parameters that were not given).
+     *
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, mixed>  $values
+     * @return array<TKey, mixed>
+     */
     protected static function withoutEmpty(array $values): array
     {
         return array_filter($values, static fn ($value) => $value !== null && $value !== '');

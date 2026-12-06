@@ -97,7 +97,7 @@ trait ManagesShipments
     /**
      * GET /rest/v2/print/{orderId} — returns printAWBURL for the generated AWB.
      *
-     * @param  array{internationalProforma?: bool, printReverseShipment?: bool}  $options
+     * @param  array<string, bool|string>  $options  internationalProforma, printReverseShipment (booleans are sent as "true"/"false")
      * @return array<string, mixed>|null
      */
     public function printAwb(string|int $orderId, array $options = []): ?array
